@@ -25,7 +25,13 @@ export const PALETTE = {
   l: 0x75806a, // grey-green trousers
   m: 0x2d2d36, // black coat
   d: 0xc8102e, // Dannebrog red
+  e: 0x7a3e18, k: 0x17121a, q: 0x7a4426, // Mads' eye, nose and ear rims
+  1: 0xe8742a, 2: 0xf7a254, 3: 0xa8440f, 4: 0xffe0b8, // Kaos-Katten's fur, light, stripes, cream
+  5: 0xa6dc3a, 6: 0x4f8a1e, // her green eyes
 };
+
+// Every image is drawn at twice the size the game shows it, for finer detail.
+export const SCALE = 2;
 
 // Dannebrog red and white, used for every flag.
 export const FLAG_RED = 0xc8102e;
@@ -206,6 +212,78 @@ function pngChunk(type, data) {
   const crc = Buffer.alloc(4);
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([length, body, crc]);
+}
+
+// Draws on a canvas in half-resolution coordinates: shapes are rasterised again at full
+// resolution, so curves and diagonals come out smooth instead of as blown-up pixels.
+// Use .c to add fine detail in full-resolution pixels, and .done() for the finished canvas.
+export class Scaled {
+  constructor(width, height, fill = TRANSPARENT, s = SCALE) {
+    this.s = s;
+    this.c = width instanceof Canvas ? width : new Canvas(width * s, height * s, fill);
+    this.width = this.c.width / s;
+    this.height = this.c.height / s;
+  }
+
+  m(v) {
+    return (v + 0.5) * this.s - 0.5;
+  }
+
+  get(x, y) {
+    return this.c.get(Math.floor(x * this.s), Math.floor(y * this.s));
+  }
+
+  set(x, y, color) {
+    this.c.rect(Math.round(x * this.s), Math.round(y * this.s), this.s, this.s, color);
+    return this;
+  }
+
+  rect(x, y, width, height, color) {
+    const s = this.s;
+    this.c.rect(Math.round(x * s), Math.round(y * s), Math.round(width * s), Math.round(height * s), color);
+    return this;
+  }
+
+  ellipse(cx, cy, rx, ry, color) {
+    this.c.ellipse(this.m(cx), this.m(cy), rx * this.s, ry * this.s, color);
+    return this;
+  }
+
+  poly(points, color) {
+    this.c.poly(points.map(([x, y]) => [x * this.s, y * this.s]), color);
+    return this;
+  }
+
+  line(x0, y0, x1, y1, radius, color) {
+    this.c.line(this.m(x0), this.m(y0), this.m(x1), this.m(y1), radius * this.s, color);
+    return this;
+  }
+
+  stamp(grid, x = 0, y = 0, options) {
+    const small = new Canvas(Math.max(...grid.map((r) => r.length)), grid.length).stamp(grid, 0, 0, options);
+    this.c.blit(small, x * this.s, y * this.s, this.s);
+    return this;
+  }
+
+  blit(source, x = 0, y = 0) {
+    this.c.blit(source, Math.round(x * this.s), Math.round(y * this.s));
+    return this;
+  }
+
+  outline(color) {
+    this.c.outline(color);
+    return this;
+  }
+
+  done(outline = true) {
+    return outline ? this.c.outline() : this.c;
+  }
+}
+
+// Mixes two colours, t from 0 (a) to 1 (b).
+export function mix(a, b, t) {
+  const ch = (shift) => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
 
 // Lays frames out in one row, which is what Phaser's spritesheet loader expects.

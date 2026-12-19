@@ -1,21 +1,27 @@
 // The four 8-tile tilesets. Order is fixed: top, fill, one-way, hazard, then four decorations.
 // Top, fill and one-way tiles repeat seamlessly side by side, and fill repeats downwards too.
-import { Canvas, FLAG_RED, PALETTE, dannebrog, hstrip, seededRandom, text } from './lib.mjs';
+import { FLAG_RED, PALETTE, Scaled, dannebrog, hstrip as stripOf, seededRandom, text } from './lib.mjs';
+
+// Tiles are 64x64 in the file and 32x32 in the game. Shapes are given in game pixels (Scaled);
+// grain, speckles and grass blades are added in full-resolution pixels on frame.c.
+const FULL = 64;
+const hstrip = (tiles) => stripOf(tiles.map((t) => t.c ?? t));
 
 const SIZE = 32;
 const { K, W } = PALETTE;
 
 function tile(fill) {
-  return new Canvas(SIZE, SIZE, fill);
+  return new Scaled(SIZE, SIZE, fill);
 }
 
 // Sprinkles a few pixels of each colour, wrapping at the edges so tiles still repeat.
 function speckle(frame, seed, colors, count, top = 0) {
   const random = seededRandom(seed);
-  for (let i = 0; i < count; i++) {
-    const x = Math.floor(random() * SIZE);
-    const y = top + Math.floor(random() * (SIZE - top));
-    frame.set(x, y, colors[i % colors.length]);
+  for (let i = 0; i < count * 3; i++) {
+    const x = Math.floor(random() * FULL);
+    const y = top * 2 + Math.floor(random() * (FULL - top * 2));
+    frame.c.set(x, y, colors[i % colors.length]);
+    if (i % 3 === 0) frame.c.set((x + 1) % FULL, y, colors[i % colors.length]);
   }
   return frame;
 }
@@ -77,6 +83,9 @@ function remaTop() {
   frame.rect(0, 9, SIZE, 4, REMA_BLUE);
   frame.rect(0, 9, SIZE, 1, 0x4f7ad0);
   frame.rect(0, 13, SIZE, 1, 0x14306a);
+  // Shine on the floor tiles and a thin line on the skirting.
+  for (let x = 0; x < FULL; x += 16) frame.c.rect(x + 2, 3, 5, 1, W);
+  frame.c.rect(0, 22, FULL, 1, 0x4f7ad0);
   return frame;
 }
 
@@ -182,9 +191,19 @@ function grassTop(fill) {
   // Grass tufts hanging over the mud.
   for (const x of [2, 9, 15, 22, 28]) frame.rect(x, 9, 2, 2, GRASS_DARK);
   for (const x of [5, 18, 25]) frame.rect(x, 2, 1, 2, GRASS_DARK);
-  // Little daisies.
-  frame.set(12, 1, W);
-  frame.set(27, 2, W);
+  // Grass blades along the top edge and little daisies.
+  const c = frame.c;
+  for (let x = 0; x < FULL; x += 3) {
+    c.set(x, 0, GRASS_LIGHT);
+    c.set(x + 1, 1 + (x % 2), GRASS_DARK);
+    c.set(x, 4 + ((x * 7) % 6), GRASS_LIGHT);
+    c.set(x + 1, 8 + ((x * 5) % 5), GRASS_DARK);
+  }
+  for (const [x, y] of [[24, 3], [54, 5]]) {
+    c.rect(x - 1, y, 3, 1, W);
+    c.rect(x, y - 1, 1, 3, W);
+    c.set(x, y, PALETTE.Y);
+  }
   return frame;
 }
 
@@ -257,9 +276,8 @@ function sandTop() {
   const frame = sandFill(21);
   frame.rect(0, 0, SIZE, 9, SAND);
   speckle(frame, 22, [SAND_LIGHT, SAND_DARK, 0xfff0d0], 40, 0);
-  frame.rect(0, 9, SIZE, 23, -1);
   const below = sandFill(23);
-  for (let y = 9; y < SIZE; y++) for (let x = 0; x < SIZE; x++) frame.set(x, y, below.get(x, y));
+  for (let y = 18; y < FULL; y++) for (let x = 0; x < FULL; x++) frame.c.set(x, y, below.c.get(x, y));
   frame.rect(0, 0, SIZE, 1, SAND_LIGHT);
   frame.rect(0, 9, SIZE, 1, 0xb48f58);
   return frame;
@@ -273,6 +291,7 @@ function logPlatform() {
   // Weathered grain.
   for (const [x, y, length] of [[2, 3, 9], [15, 5, 11], [24, 3, 6], [6, 6, 5]]) frame.rect(x, y, length, 1, LOG_DARK);
   frame.ellipse(20, 4, 1.5, 1, LOG_DARK);
+  for (const [x, y, length] of [[6, 9, 12], [36, 13, 14], [52, 7, 8], [20, 15, 6]]) frame.c.rect(x, y, length, 1, LOG_LIGHT);
   return frame;
 }
 

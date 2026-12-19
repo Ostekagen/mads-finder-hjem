@@ -60,7 +60,9 @@ for (const theme of THEMES) {
 }
 
 // ---------------------------------------------------------------- contact sheet
-const SCALE = 4;
+// Everything is drawn at twice its in-game size, so sprites show at 2x here (4x the game's
+// pixels would be 8x) and the backdrops at 1x, which is twice the game's size.
+const SCALE = 2;
 
 function rows() {
   const list = [];
@@ -77,13 +79,18 @@ function rows() {
   return list;
 }
 
+// Positions below are in game pixels; the images are twice that size.
 function tileAt(frame, theme, index, x, y) {
-  frame.blit(tilesets[theme].crop(index * 32, 0, 32, 32), x, y);
+  frame.blit(tilesets[theme].crop(index * 64, 0, 64, 64), x * 2, y * 2);
+}
+
+function put(frame, image, x, y) {
+  frame.blit(image, x * 2, y * 2);
 }
 
 // Shows how a tileset, its backdrop and the sprites sit together, without needing the game.
 function mockup(theme) {
-  const frame = new Canvas(640, 360).blit(backdrops[theme]);
+  const frame = new Canvas(1280, 720).blit(backdrops[theme]);
   for (let x = 0; x < 640; x += 32) {
     if (x === 384) {
       tileAt(frame, theme, 3, x, 296);
@@ -94,47 +101,47 @@ function mockup(theme) {
   }
   for (let x = 160; x < 288; x += 32) tileAt(frame, theme, 2, x, 200);
   for (let i = 4; i < 8; i++) tileAt(frame, theme, i, 16 + (i - 4) * 40 + (i > 5 ? 400 : 0), 264);
-  frame.blit(madsFrames[1], 200, 268);
-  frame.blit(images.kiks, 212, 176);
-  frame.blit(items.checkpointFrames[1], 120, 248);
-  frame.blit(images['flag-guirlande'], 256, 120);
+  put(frame, madsFrames[1], 200, 268);
+  put(frame, images.kiks, 212, 176);
+  put(frame, items.checkpointFrames[1], 120, 248);
+  put(frame, images['flag-guirlande'], 256, 120);
   if (theme === 'rema') {
-    frame.blit(ansatFrames[0], 290, 256);
-    frame.blit(vognFrames[0], 520, 264);
-    frame.blit(kaosKatFrames[0], 60, 264);
-    frame.blit(images['powerup-lagkage'], 230, 160);
+    put(frame, ansatFrames[0], 290, 256);
+    put(frame, vognFrames[0], 520, 264);
+    put(frame, kaosKatFrames[0], 60, 264);
+    put(frame, images['powerup-lagkage'], 230, 160);
   } else if (theme === 'soe') {
-    frame.blit(svaneFrames[0], 290, 264);
-    frame.blit(maageFrames[0], 440, 120);
-    frame.blit(andFrames[0], 520, 276);
-    frame.blit(williamFrames[3], 250, 152);
-    frame.blit(images['moving-platform'], 420, 200);
+    put(frame, svaneFrames[0], 290, 264);
+    put(frame, maageFrames[0], 440, 120);
+    put(frame, andFrames[0], 520, 276);
+    put(frame, williamFrames[3], 250, 152);
+    put(frame, images['moving-platform'], 420, 200);
   } else {
-    frame.blit(kaosKatFrames[4], 300, 264);
-    frame.blit(frederikFrames[1], 440, 256);
-    frame.blit(items.bounceFrames[0], 520, 280);
-    frame.blit(images.garnnoegle, 280, 250);
+    put(frame, kaosKatFrames[4], 300, 264);
+    put(frame, frederikFrames[1], 440, 256);
+    put(frame, items.bounceFrames[0], 520, 280);
+    put(frame, images.garnnoegle, 280, 250);
   }
   return frame;
 }
 
 // The ending as the victory scene might show it.
 function ending() {
-  const frame = new Canvas(640, 360).blit(backdrops.hjem);
+  const frame = new Canvas(1280, 720).blit(backdrops.hjem);
   const feet = 330;
-  frame.blit(morFrames[1], 120, feet - 48);
-  frame.blit(farFrames[1], 150, feet - 52);
-  frame.blit(williamFrames[2], 180, feet - 48);
-  frame.blit(frederikFrames[2], 206, feet - 40);
-  frame.blit(images['lagkage-stor'], 240, feet - 40);
-  frame.blit(madsFrames[7], 300, feet - 28);
-  frame.blit(images.dannebrog, 340, feet - 48);
+  put(frame, morFrames[1], 120, feet - 48);
+  put(frame, farFrames[1], 150, feet - 52);
+  put(frame, williamFrames[2], 180, feet - 48);
+  put(frame, frederikFrames[2], 206, feet - 40);
+  put(frame, images['lagkage-stor'], 240, feet - 40);
+  put(frame, madsFrames[7], 300, feet - 28);
+  put(frame, images.dannebrog, 340, feet - 48);
   return frame;
 }
 
 function contactSheet(list) {
   const margin = 12;
-  const width = 1320;
+  const width = 2600;
   let height = margin;
   for (const row of list) {
     let x = margin;
@@ -148,14 +155,14 @@ function contactSheet(list) {
     }
     const tallest = Math.max(...row.canvases.map((c) => c.height));
     row.step = (tallest + 3) * row.drawScale;
-    height += 16 + lines * row.step;
+    height += 24 + lines * row.step;
   }
 
   const sheet = new Canvas(width, height, 0x7fb8d8);
   let y = margin;
   for (const row of list) {
-    text(sheet, row.label, margin, y, 2, PALETTE.K);
-    y += 16;
+    text(sheet, row.label, margin, y, 3, PALETTE.K);
+    y += 24;
     let x = margin;
     for (const canvas of row.canvases) {
       if (x + canvas.width * row.drawScale > width - margin) {

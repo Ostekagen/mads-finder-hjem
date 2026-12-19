@@ -8,7 +8,8 @@ source URL and licence. Only CC0 assets may be used.
 ## Generated art and sound
 
 All sprites, tilesets, backdrops, sound effects and music in `public/assets/` are
-original and made by the scripts in `tools/art/`, with no dependencies:
+original and made by the scripts in `tools/art/`, with no dependencies. Every image is
+drawn at twice the size it is shown in the game (Mads is 56x56, backdrops 1280x720):
 
 ```sh
 node tools/art/build-art.mjs    # sprites, tilesets, backdrops, contact sheet in docs/
