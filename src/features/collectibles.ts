@@ -1,107 +1,86 @@
-// Corn, golden eggs and checkpoints: registers "corn", "golden-egg" and "checkpoint".
+// Dog biscuits, hidden presents and checkpoints: registers "kiks", "gave" and "checkpoint".
 import Phaser from 'phaser';
 import { ensureTexture } from '../art';
 import { playSound } from '../audio';
 import { registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
-import { hasUpgrade, UPGRADE_EFFECTS } from '../upgrades';
 
-const CORN_PER_HEART = 100;
-const STARS_KEY = 'chicken-run-away:stars';
+const KIKS_PER_HEART = 100;
+const STARS_KEY = 'mads-run-away:stars';
 const CHECKPOINT_ACTIVE_TINT = 0x7dff7d;
 
 export interface LevelStats {
-  corn: number;
-  cornTotal: number;
-  eggs: number;
-  eggTotal: number;
+  kiks: number;
+  kiksTotal: number;
+  gaver: number;
+  gaveTotal: number;
   stars: number;
 }
 
 interface LevelState {
   stats: LevelStats;
-  corn?: Phaser.Physics.Arcade.StaticGroup;
-  eggs?: Phaser.Physics.Arcade.StaticGroup;
+  kiks?: Phaser.Physics.Arcade.StaticGroup;
+  gaver?: Phaser.Physics.Arcade.StaticGroup;
 }
 
 // Collected items are only forgotten when the scene restarts, so they stay
 // collected through a respawn at a checkpoint.
 const states = new WeakMap<GameScene, LevelState>();
 
-function starsFor(eggs: number) {
-  return 1 + Number(eggs >= 2) + Number(eggs >= 3);
+function starsFor(gaver: number) {
+  return 1 + Number(gaver >= 2) + Number(gaver >= 3);
 }
 
 function levelState(scene: GameScene) {
   let state = states.get(scene);
   if (!state) {
-    state = { stats: { corn: 0, cornTotal: 0, eggs: 0, eggTotal: 0, stars: 1 } };
+    state = { stats: { kiks: 0, kiksTotal: 0, gaver: 0, gaveTotal: 0, stars: 1 } };
     states.set(scene, state);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => states.delete(scene));
   }
   return state;
 }
 
-function collectCorn(scene: GameScene, stats: LevelStats) {
-  stats.corn += 1;
-  if (stats.corn % CORN_PER_HEART === 0) {
-    scene.chicken.hearts = Math.min(scene.chicken.hearts + 1, scene.chicken.maxHearts);
+function collectKiks(scene: GameScene, stats: LevelStats) {
+  stats.kiks += 1;
+  if (stats.kiks % KIKS_PER_HEART === 0) {
+    scene.mads.hearts = Math.min(scene.mads.hearts + 1, scene.mads.maxHearts);
   }
-  playSound(scene, 'sfx-corn');
+  playSound(scene, 'sfx-kiks');
 }
 
-function collectEgg(scene: GameScene, stats: LevelStats) {
-  stats.eggs += 1;
-  stats.stars = starsFor(stats.eggs);
-  playSound(scene, 'sfx-egg');
+function collectGave(scene: GameScene, stats: LevelStats) {
+  stats.gaver += 1;
+  stats.stars = starsFor(stats.gaver);
+  playSound(scene, 'sfx-gave');
 }
 
-// One group per scene keeps levels with hundreds of corn cheap.
+// One group per scene keeps levels with hundreds of biscuits cheap.
 function collectibleGroup(scene: GameScene, onCollect: () => void) {
   const group = scene.physics.add.staticGroup();
-  scene.physics.add.overlap(scene.chicken, group, (_chicken, item) => {
+  scene.physics.add.overlap(scene.mads, group, (_mads, item) => {
     (item as Phaser.Physics.Arcade.Sprite).destroy();
     onCollect();
   });
   return group;
 }
 
-// With the Corn Magnet upgrade, nearby corn flies to the chicken.
-function attractCorn(scene: GameScene, corn: Phaser.Physics.Arcade.StaticGroup) {
-  if (!hasUpgrade('corn-magnet')) return;
-  const { magnetRadius, magnetSpeed } = UPGRADE_EFFECTS;
-  const pull = (_time: number, delta: number) => {
-    const { x, y } = scene.chicken;
-    const step = (magnetSpeed * delta) / 1000;
-    for (const item of corn.getChildren() as Phaser.Physics.Arcade.Sprite[]) {
-      const distance = Phaser.Math.Distance.Between(item.x, item.y, x, y);
-      if (distance === 0 || distance > magnetRadius) continue;
-      const share = Math.min(1, step / distance);
-      item.setPosition(item.x + (x - item.x) * share, item.y + (y - item.y) * share);
-      (item.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
-    }
-  };
-  scene.events.on(Phaser.Scenes.Events.UPDATE, pull);
-  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.UPDATE, pull));
-}
-
-registerLevelObject('corn', (scene, object) => {
+registerLevelObject('kiks', (scene, object) => {
   const state = levelState(scene);
-  if (!state.corn) {
-    state.corn = collectibleGroup(scene, () => collectCorn(scene, state.stats));
-    attractCorn(scene, state.corn);
+  if (!state.kiks) {
+    state.kiks = collectibleGroup(scene, () => collectKiks(scene, state.stats));
   }
-  const key = ensureTexture(scene, 'corn', 0xffd23f, 16, 16);
-  state.corn.create(object.x ?? 0, (object.y ?? 0) - 8, key);
-  state.stats.cornTotal += 1;
+  const key = ensureTexture(scene, 'kiks', 0xffd23f, 16, 16);
+  state.kiks.create(object.x ?? 0, (object.y ?? 0) - 8, key);
+  state.stats.kiksTotal += 1;
 });
 
-registerLevelObject('golden-egg', (scene, object) => {
+registerLevelObject('gave', (scene, object) => {
   const state = levelState(scene);
-  state.eggs ??= collectibleGroup(scene, () => collectEgg(scene, state.stats));
-  const key = ensureTexture(scene, 'golden-egg', 0xffb000, 20, 24);
-  state.eggs.create(object.x ?? 0, (object.y ?? 0) - 12, key);
-  state.stats.eggTotal += 1;
+  state.gaver ??= collectibleGroup(scene, () => collectGave(scene, state.stats));
+  const key = ensureTexture(scene, 'gave', 0xe5383b, 20, 20);
+  state.gaver.create(object.x ?? 0, (object.y ?? 0) - 10, key);
+  state.stats.gaveTotal += 1;
 });
 
 registerLevelObject('checkpoint', (scene, object) => {
@@ -109,7 +88,7 @@ registerLevelObject('checkpoint', (scene, object) => {
   const feetY = object.y ?? 0;
   const key = ensureTexture(scene, 'checkpoint', 0xc8c8c8, 24, 48);
   const flag = scene.physics.add.staticImage(x, feetY - 24, key);
-  const overlap = scene.physics.add.overlap(scene.chicken, flag, () => {
+  const overlap = scene.physics.add.overlap(scene.mads, flag, () => {
     overlap.destroy();
     scene.setCheckpoint(x, feetY);
     // The real art has a second frame for reached. The placeholder is tinted.

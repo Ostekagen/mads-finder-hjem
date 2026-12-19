@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { ensureTexture } from '../../art';
-import { CHICKEN, ENEMIES } from '../../config';
+import { MADS, ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
-import { crowStunMs } from '../../upgrades';
 import { isLanding, isStandable, levelOver, playIfExists, playSound, showDizzy, showFrame } from './shared';
 
 export type EnemyKind = keyof typeof ENEMIES.kinds;
-export type WalkingKind = Exclude<EnemyKind, 'van' | 'pigeon'>;
+export type WalkingKind = Exclude<EnemyKind, 'maage'>;
 
 const CAT_POUNCE_FRAME = 2;
 const CAT_WIGGLE_DEGREES = 7;
@@ -27,7 +26,7 @@ export interface Foe {
   tick(time: number): void;
   stun(time: number): void;
   reset(time: number): void;
-  hitByEgg(): void;
+  hitByBark(): void;
   sprite: Phaser.Physics.Arcade.Sprite;
 }
 
@@ -61,7 +60,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     scene.physics.add.existing(this);
     this.body.setCollideWorldBounds(true);
     scene.physics.add.collider(this, scene.ground);
-    scene.physics.add.overlap(scene.chicken, this, () => this.touch());
+    scene.physics.add.overlap(scene.mads, this, () => this.touch());
     if (kind === 'cat') showFrame(this, 0);
     else playIfExists(this, `${kind}-walk`);
   }
@@ -77,8 +76,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
       return;
     }
     this.anims.resume();
-    if (this.kind === 'dog') this.dog(time);
-    else if (this.kind === 'goose') this.goose(time);
+    if (this.kind === 'vogn') this.vogn(time);
+    else if (this.kind === 'svane') this.svane(time);
     else if (this.kind === 'fox') this.fox(time);
     else if (this.kind === 'cat') this.cat(time);
     else this.patrol(ENEMIES.kinds[this.kind].speed);
@@ -88,9 +87,9 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
 
   stun(time: number) {
     if (this.kind === 'cat') this.crouch();
-    this.stunnedUntil = time + crowStunMs();
+    this.stunnedUntil = time + ENEMIES.stunMs;
     this.stopDizzy?.();
-    this.stopDizzy = showDizzy(this.scene, this, crowStunMs());
+    this.stopDizzy = showDizzy(this.scene, this, ENEMIES.stunMs);
   }
 
   reset(time: number) {
@@ -104,10 +103,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.body.reset(this.homeX, this.homeY);
   }
 
-  hitByEgg() {
+  hitByBark() {
     if (!this.alive) return;
     this.defeat();
-    const away = this.x < this.scene.chicken.x ? -1 : 1;
+    const away = this.x < this.scene.mads.x ? -1 : 1;
     this.setFlipX(away < 0);
     playSound(this.scene, 'sfx-stomp');
     this.scene.tweens.add({
@@ -123,12 +122,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     if (levelOver(this.scene)) return;
     const stunned = this.scene.time.now < this.stunnedUntil;
     if (isLanding(this.scene, this.body)) this.stomped();
-    else if (!stunned) this.scene.chicken.takeHit();
+    else if (!stunned) this.scene.mads.takeHit();
   }
 
   private stomped() {
     this.defeat();
-    this.scene.chicken.setVelocityY(-ENEMIES.stompBounce);
+    this.scene.mads.setVelocityY(-ENEMIES.stompBounce);
     playSound(this.scene, 'sfx-stomp');
     this.scene.tweens.add({
       targets: this,
@@ -157,45 +156,45 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.setVelocityX(this.direction * speed);
   }
 
-  private dog(time: number) {
+  private vogn(time: number) {
     const { noticeX, kinds } = ENEMIES;
-    const { tellMs, chargeSpeed, loseInterestX } = ENEMIES.dog;
-    const gap = this.scene.chicken.x - this.x;
-    if (!this.charging && this.noticesChicken(noticeX)) {
+    const { tellMs, chargeSpeed, loseInterestX } = ENEMIES.vogn;
+    const gap = this.scene.mads.x - this.x;
+    if (!this.charging && this.noticesMads(noticeX)) {
       this.charging = true;
       this.chargeAt = time + tellMs;
     } else if (this.charging && Math.abs(gap) > loseInterestX) {
       this.charging = false;
     }
     if (!this.charging) {
-      this.patrol(kinds.dog.speed);
+      this.patrol(kinds.vogn.speed);
     } else {
       if (Math.abs(gap) > 6) this.direction = Math.sign(gap);
       this.dash(time < this.chargeAt ? 0 : chargeSpeed);
     }
   }
 
-  private goose(time: number) {
-    const { burstSpeed, burstMs, restMs } = ENEMIES.goose;
-    const notices = this.noticesChicken(ENEMIES.noticeX);
+  private svane(time: number) {
+    const { burstSpeed, burstMs, restMs } = ENEMIES.svane;
+    const notices = this.noticesMads(ENEMIES.noticeX);
     if (notices && time >= this.restUntil) {
       this.burstUntil = time + burstMs;
       this.restUntil = this.burstUntil + restMs;
-      this.direction = Math.sign(this.scene.chicken.x - this.x) || this.direction;
+      this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
     }
     if (time < this.burstUntil) this.dash(burstSpeed);
     else if (notices) this.setVelocityX(0);
-    else this.patrol(ENEMIES.kinds.goose.speed);
+    else this.patrol(ENEMIES.kinds.svane.speed);
   }
 
   private fox(time: number) {
     const { hopSpeed, hopRunSpeed, hopEveryMs, hopLandingX } = ENEMIES.fox;
-    const notices = this.noticesChicken(ENEMIES.noticeX);
+    const notices = this.noticesMads(ENEMIES.noticeX);
     if (!this.body.blocked.down) {
       this.setVelocityX(this.direction * hopRunSpeed);
       return;
     }
-    if (notices) this.direction = Math.sign(this.scene.chicken.x - this.x) || this.direction;
+    if (notices) this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
     if (time >= this.nextHopAt && this.groundAhead(hopLandingX)) {
       this.nextHopAt = time + hopEveryMs;
       this.setVelocityY(-hopSpeed);
@@ -204,7 +203,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.patrol(ENEMIES.kinds.fox.speed);
   }
 
-  // Crouches until the chicken comes close, wiggles, then pounces at it in an arc.
+  // Crouches until the mads comes close, wiggles, then pounces at it in an arc.
   private cat(time: number) {
     const { noticeX, tellMs, restMs } = ENEMIES.cat;
     const onGround = this.body.blocked.down;
@@ -227,8 +226,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
       return;
     }
     this.catMode = 'crouched';
-    if (onGround && this.noticesChicken(noticeX, ENEMIES.cat.noticeY)) {
-      this.direction = Math.sign(this.scene.chicken.x - this.x) || this.direction;
+    if (onGround && this.noticesMads(noticeX, ENEMIES.cat.noticeY)) {
+      this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
       this.catMode = 'tell';
       this.chargeAt = time + tellMs;
       this.setVelocityX(0);
@@ -254,11 +253,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     }
   }
 
-  // Jumps to land where the chicken is, or as near as the ground allows.
+  // Jumps to land where the mads is, or as near as the ground allows.
   private pounce(time: number) {
     const { pounceSpeed, minPounceX, maxPounceX } = ENEMIES.cat;
     this.stopWiggle();
-    const wanted = Phaser.Math.Clamp(Math.abs(this.scene.chicken.x - this.x), minPounceX, maxPounceX);
+    const wanted = Phaser.Math.Clamp(Math.abs(this.scene.mads.x - this.x), minPounceX, maxPounceX);
     let distance = wanted;
     while (distance >= minPounceX && !this.groundAhead(distance - this.body.halfWidth)) {
       distance -= POUNCE_LANDING_STEP_PX;
@@ -268,7 +267,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
       this.restUntil = time + ENEMIES.cat.restMs;
       return;
     }
-    const airSeconds = (2 * pounceSpeed) / CHICKEN.gravity;
+    const airSeconds = (2 * pounceSpeed) / MADS.gravity;
     this.catMode = 'pouncing';
     this.pouncedAt = time;
     this.setVelocity((this.direction * distance) / airSeconds, -pounceSpeed);
@@ -287,7 +286,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.setAngle(0);
   }
 
-  // Runs at the chicken, but never off a ledge.
+  // Runs at the mads, but never off a ledge.
   private dash(speed: number) {
     const stop = this.body.blocked.down && !this.groundAhead(2);
     this.setVelocityX(stop ? 0 : this.direction * speed);
@@ -302,8 +301,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     return isStandable(this.scene, x, this.body.bottom + 4);
   }
 
-  private noticesChicken(rangeX: number, rangeY = ENEMIES.noticeY) {
-    const { chicken } = this.scene;
-    return Math.abs(chicken.x - this.x) < rangeX && Math.abs(chicken.y - this.y) < rangeY;
+  private noticesMads(rangeX: number, rangeY = ENEMIES.noticeY) {
+    const { mads } = this.scene;
+    return Math.abs(mads.x - this.x) < rangeX && Math.abs(mads.y - this.y) < rangeY;
   }
 }

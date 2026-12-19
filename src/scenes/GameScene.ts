@@ -2,20 +2,16 @@ import Phaser from 'phaser';
 import { playMusic } from '../audio';
 import { TILE } from '../config';
 import { getLevelStats, saveStars } from '../features/collectibles';
-import { addVanChaser } from '../features/enemies';
-import { wearHat } from '../features/hats';
 import { createLevelObjects, findLevelObject, objectProperty } from '../levelObjects';
 import { isBossLevel } from '../levels';
-import { Chicken, ChickenInput } from '../objects/Chicken';
-import { addCorn } from '../save';
+import { Mads, MadsInput } from '../objects/Mads';
 import { touch } from '../touch';
-import { hasUpgrade } from '../upgrades';
 import '../features';
 
 const FALL_MARGIN = 64;
 const COMPLETE_DELAY_MS = 700;
-// In a moving level, a chicken past this share of the screen pulls it along faster,
-// and after being caught the screen starts with the chicken this far from its left edge.
+// In a moving level, a mads past this share of the screen pulls it along faster,
+// and after being caught the screen starts with the mads this far from its left edge.
 const SCROLL_PULL_SHARE = 0.7;
 const SCROLL_RESPAWN_LEAD = 200;
 // The screen waits this long after the start or a catch before it moves.
@@ -27,10 +23,11 @@ interface ScrollMark {
 }
 
 export class GameScene extends Phaser.Scene {
-  chicken!: Chicken;
+  mads!: Mads;
   ground!: Phaser.Tilemaps.TilemapLayer;
 
   private levelName = '';
+  private goal = new Phaser.Math.Vector2();
   private checkpoint = new Phaser.Math.Vector2();
   private keys!: Record<'left' | 'right' | 'a' | 'd' | 'up' | 'w' | 'space', Phaser.Input.Keyboard.Key>;
   private levelHeight = 0;
@@ -58,6 +55,11 @@ export class GameScene extends Phaser.Scene {
     return this.levelName;
   }
 
+  // Where the level's goal is, for Mads' sniff arrow.
+  get goalPosition() {
+    return this.goal;
+  }
+
   create(data: { level: string }) {
     this.finished = false;
     this.levelName = data.level;
@@ -81,17 +83,17 @@ export class GameScene extends Phaser.Scene {
 
     const spawn = findLevelObject(map, 'spawn');
     this.setCheckpoint(spawn.x ?? 0, spawn.y ?? 0);
-    this.chicken = new Chicken(this, this.checkpoint.x, this.checkpoint.y);
-    this.chicken.on('defeated', () => this.catchChicken());
-    this.physics.add.collider(this.chicken, ground);
-    this.applyStartUpgrades();
+    this.mads = new Mads(this, this.checkpoint.x, this.checkpoint.y);
+    this.mads.on('defeated', () => this.catchMads());
+    this.physics.add.collider(this.mads, ground);
 
     const goalPoint = findLevelObject(map, 'goal');
+    this.goal.set(goalPoint.x ?? 0, goalPoint.y ?? 0);
     const goal = this.physics.add.staticImage(goalPoint.x ?? 0, (goalPoint.y ?? 0) - 32, 'goal');
-    this.physics.add.overlap(this.chicken, goal, () => this.finishLevel());
+    this.physics.add.overlap(this.mads, goal, () => this.finishLevel());
 
     this.levelHeight = map.heightInPixels;
-    // The bottom stays open, so the chicken can fall into pits.
+    // The bottom stays open, so the mads can fall into pits.
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels + FALL_MARGIN * 2);
     this.physics.world.setBoundsCollision(true, true, false, false);
 
@@ -100,10 +102,10 @@ export class GameScene extends Phaser.Scene {
     this.setUpScrolling(map);
     if (this.isAutoscroll) {
       // Follow up and down only. The update loop moves the screen sideways.
-      camera.startFollow(this.chicken, true, 0, 0.15);
+      camera.startFollow(this.mads, true, 0, 0.15);
       this.placeScreenAtCheckpoint();
     } else {
-      camera.startFollow(this.chicken, true, 0.15, 0.15);
+      camera.startFollow(this.mads, true, 0.15, 0.15);
       camera.setDeadzone(60, 60);
     }
 
@@ -113,50 +115,41 @@ export class GameScene extends Phaser.Scene {
     }) as typeof this.keys;
 
     createLevelObjects(this, map);
-    addVanChaser(this);
-    wearHat(this);
     this.scene.launch('hud');
   }
 
   update(time: number, delta: number) {
     if (this.finished) return;
-    this.chicken.move(this.readInput(), time);
+    this.mads.move(this.readInput(), time);
     if (this.isAutoscroll) this.updateScrolling(delta);
-    if (this.ground.getTileAtWorldXY(this.chicken.x, this.chicken.y)?.index === TILE.hazard) {
-      this.chicken.takeHit();
+    if (this.ground.getTileAtWorldXY(this.mads.x, this.mads.y)?.index === TILE.hazard) {
+      this.mads.takeHit();
     }
-    if (this.chicken.y > this.levelHeight + FALL_MARGIN) this.catchChicken();
+    if (this.mads.y > this.levelHeight + FALL_MARGIN) this.catchMads();
   }
 
-  // The chicken returns here when caught. Pass the point its feet should touch.
+  // The mads returns here when caught. Pass the point its feet should touch.
   setCheckpoint(x: number, feetY: number) {
     this.checkpoint.set(x, feetY - 14);
   }
 
-  // Sends the chicken back to the latest checkpoint. Listen for
-  // 'chicken:respawned' on the scene's events to reset anything chasing it.
-  catchChicken() {
-    this.chicken.respawn(this.checkpoint.x, this.checkpoint.y);
-    this.applyStartUpgrades();
+  // Sends the mads back to the latest checkpoint. Listen for
+  // 'mads:respawned' on the scene's events to reset anything chasing it.
+  catchMads() {
+    this.mads.respawn(this.checkpoint.x, this.checkpoint.y);
     if (this.isAutoscroll) this.placeScreenAtCheckpoint();
-    this.events.emit('chicken:respawned');
+    this.events.emit('mads:respawned');
   }
 
-  // The corn collected goes into the wallet only when the level is finished.
   finishLevel() {
     if (this.finished) return;
     this.finished = true;
-    this.chicken.setAcceleration(0, 0).setVelocity(0, 0);
+    this.mads.setAcceleration(0, 0).setVelocity(0, 0);
     const stats = getLevelStats(this);
     saveStars(this.levelName, stats.stars);
-    addCorn(stats.corn);
     this.time.delayedCall(COMPLETE_DELAY_MS, () => {
       this.scene.launch('level-complete', { level: this.levelName, stats });
     });
-  }
-
-  private applyStartUpgrades() {
-    if (hasUpgrade('feather-start')) this.chicken.setPowerUp('feather-armor');
   }
 
   // A map property "scrollSpeed" makes a moving level. Objects of type "scroll-speed"
@@ -187,18 +180,18 @@ export class GameScene extends Phaser.Scene {
     this.scrollPosition = Math.min(lastScrollX, this.scrollPosition + (speed * delta) / 1000);
     camera.scrollX = this.scrollPosition;
 
-    const { body } = this.chicken;
-    // A chicken running ahead pulls the screen along, so a jump is never stopped at the right edge.
+    const { body } = this.mads;
+    // A mads running ahead pulls the screen along, so a jump is never stopped at the right edge.
     const pullLine = this.scrollPosition + camera.width * SCROLL_PULL_SHARE;
     if (body.right > pullLine) {
       this.scrollPosition = Math.min(lastScrollX, this.scrollPosition + body.right - pullLine);
       camera.scrollX = this.scrollPosition;
     }
-    // Falling behind the left edge means the butcher's van catches the chicken.
-    if (body.right < camera.scrollX) this.catchChicken();
+    // Falling behind the left edge counts as caught.
+    if (body.right < camera.scrollX) this.catchMads();
   }
 
-  private readInput(): ChickenInput {
+  private readInput(): MadsInput {
     const { left, right, a, d, up, w, space } = this.keys;
     return {
       left: left.isDown || a.isDown || touch.left,

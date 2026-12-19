@@ -2,10 +2,9 @@ import Phaser from 'phaser';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
 import { Enemy, EnemyKind, Foe } from './Enemy';
-import { onEggHit } from './powerupAdapter';
-import { Pigeon } from './Pigeon';
+import { onBarkHit } from './powerupAdapter';
+import { Maage } from './Maage';
 import { levelOver, listen, perRun } from './shared';
-import { Van } from './Van';
 
 // The enemies of the current run, ticked and stunned together.
 const foesOf = perRun((scene) => {
@@ -16,16 +15,16 @@ const foesOf = perRun((scene) => {
     if (levelOver(scene)) return;
     for (const foe of living()) {
       foe.tick(time);
-      onEggHit(scene, foe.sprite, () => foe.hitByEgg());
+      onBarkHit(scene, foe.sprite, () => foe.hitByBark());
     }
   });
-  listen(scene, 'chicken:crow', () => {
+  listen(scene, 'mads:fart', () => {
     const { worldView } = scene.cameras.main;
     for (const foe of living()) {
       if (worldView.contains(foe.sprite.x, foe.sprite.y)) foe.stun(scene.time.now);
     }
   });
-  listen(scene, 'chicken:respawned', () => living().forEach((foe) => foe.reset(scene.time.now)));
+  listen(scene, 'mads:respawned', () => living().forEach((foe) => foe.reset(scene.time.now)));
 
   return foes;
 });
@@ -36,7 +35,6 @@ export function addEnemy(scene: GameScene, kind: EnemyKind | undefined, x: numbe
 }
 
 function createFoe(scene: GameScene, kind: EnemyKind, x: number, feetY: number): Foe {
-  if (kind === 'van') return new Van(scene, x, feetY);
-  if (kind === 'pigeon') return new Pigeon(scene, x, feetY);
+  if (kind === 'maage') return new Maage(scene, x, feetY);
   return new Enemy(scene, kind, x, feetY);
 }

@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { ensureTexture } from './art';
 
 const FONT = 'monospace';
 const TEXT_RESOLUTION = 3;
@@ -23,12 +22,6 @@ export function addButton(scene: Phaser.Scene, x: number, y: number, label: stri
   button.on('pointerover', () => button.setColor('#ffffff'));
   button.on('pointerout', () => button.setColor('#ffe14d'));
   return button;
-}
-
-// A corn icon with an amount after it. Returns the text, to update the amount.
-export function addCornCount(scene: Phaser.Scene, x: number, y: number, amount: number, size = 14) {
-  scene.add.image(x, y, ensureTexture(scene, 'corn', 0xffd23f, 16, 16));
-  return addText(scene, x + 12, y, String(amount), size).setOrigin(0, 0.5);
 }
 
 export function addStars(scene: Phaser.Scene, x: number, y: number, stars: number, size = 12) {

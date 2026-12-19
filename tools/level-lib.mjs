@@ -5,9 +5,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const SIZE = 32;
 const [TOP, FILL, ONE_WAY, HAZARD] = [1, 2, 3, 4];
-// Scattered on the ground. Crates, hay and cones are left out, as they look solid.
-// World 2's tilesets are drawn in parallel, so they get no scattered decoration yet.
-const DECORATION = { slaughterhouse: [6, 8], farm: [5, 7, 8], road: [5, 7, 8], market: [], rooftops: [], harbour: [] };
+// Decoration tiles (5-8) scattered on the ground. Only tiles that don't look solid.
+const DECORATION = { rema: [], soe: [], legeplads: [], hjem: [] };
 const PLATFORM_HEIGHT = 16;
 
 function propertyType(value) {
@@ -69,15 +68,14 @@ export class Level {
   spawn(x, row) { this.point('', x, row, undefined, 'spawn'); }
   goal(x, row) { this.point('', x, row, undefined, 'goal'); }
   checkpoint(x, row) { this.point('checkpoint', x, row); }
-  egg(x, row) { this.point('golden-egg', x, row); }
+  gave(x, row) { this.point('gave', x, row); }
   boss(x, row) { this.point('boss', x, row); }
   enemy(kind, x, row) { this.point('enemy', x, row, { kind }); }
   powerup(kind, x, row) { this.point('powerup', x, row, { kind }); }
-  // A pigeon's point is its feet while flying, `height` tiles above the floor `row`.
-  pigeon(x, row, height = 4) { this.enemy('pigeon', x, row - height); }
-  scooterBoss(x, row) { this.point('scooter-boss', x, row); }
+  // A seagull's point is its feet while flying, `height` tiles above the floor `row`.
+  maage(x, row, height = 4) { this.enemy('maage', x, row - height); }
 
-  // An awning standing on `row` that throws the chicken up at `power` px/s.
+  // An awning standing on `row` that throws the mads up at `power` px/s.
   bounce(x, row, power) { this.point('bounce', x, row, power ? { power } : undefined); }
 
   // A moving platform `width` tiles wide from column `x`, its top level with the top of
@@ -95,20 +93,20 @@ export class Level {
   // A solid box standing on the surface `row`, such as a crate or a market stall.
   box(x, row, width = 1, height = 1) { this.block(x, x + width - 1, row - height, row - 1); }
 
-  // Corn hovers a little above the surface `row`.
-  corn(x, row) {
-    this.objects.push({ name: '', type: 'corn', x: (x + 0.5) * SIZE, y: row * SIZE - 8 });
+  // A dog biscuit hovers a little above the surface `row`.
+  kiks(x, row) {
+    this.objects.push({ name: '', type: 'kiks', x: (x + 0.5) * SIZE, y: row * SIZE - 8 });
   }
 
-  cornLine(from, to, row, step = 1) {
-    for (let x = from; x <= to; x += step) this.corn(x, row);
+  kiksLine(from, to, row, step = 1) {
+    for (let x = from; x <= to; x += step) this.kiks(x, row);
   }
 
-  // A hop of corn from one column to another, `lift` tiles above `row` at the middle.
-  cornArc(from, to, row, lift = 2) {
+  // A hop of biscuits from one column to another, `lift` tiles above `row` at the middle.
+  kiksArc(from, to, row, lift = 2) {
     for (let x = from; x <= to; x++) {
       const t = (x - from) / (to - from);
-      this.corn(x, row - lift * 4 * t * (1 - t));
+      this.kiks(x, row - lift * 4 * t * (1 - t));
     }
   }
 

@@ -274,7 +274,7 @@ export const crate = (() => {
   return frame.outline();
 })();
 
-// A striped market awning that throws the chicken up. 64x16, frames: resting, squashed.
+// A striped market awning that throws the mads up. 64x16, frames: resting, squashed.
 function awning(squash) {
   const frame = new Canvas(64, 16);
   const { R, r, W, s } = PALETTE;
@@ -327,8 +327,8 @@ export const movingPlatform = (() => {
 })();
 
 // ------------------------------------------------------------- hats 20x14
-// Drawn to sit on the chicken's head facing right. Each hat's bottom-centre goes on the top of the
-// head: chicken frame pixel (19, 6), so 5 px right of the frame centre and 22 px above its feet.
+// Drawn to sit on the mads's head facing right. Each hat's bottom-centre goes on the top of the
+// head: mads frame pixel (19, 6), so 5 px right of the frame centre and 22 px above its feet.
 function hat(grid) {
   return new Canvas(20, 14).stamp(grid, 1, 13 - grid.length).outline();
 }

@@ -1,15 +1,18 @@
-# Chicken Run Away
+# Mads Finder Hjem
 
-A 2D browser platformer about a chicken escaping the slaughterhouse with the
-butcher in pursuit. See [the project plan](docs/PLAN.md).
+Et 2D-platformspil i pixel-art. Mads, en fransk bulldog, er stukket af fra Rema
+1000 i Solbjerg efter Kaos-Katten. Hjælp ham forbi søen og legepladsen hjem til
+fødselsdagen. Se [planen](docs/PLAN.md) og [kontrakterne](docs/CONTRACTS.md).
 
-## Running it
+## Kør spillet
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. Move with the arrow keys or A/D, jump with
-Space, Up or W, throw eggs with X, crow with C, pause with P and mute with M.
-Phones and tablets get on-screen buttons. Tune the feel in `src/config.ts`.
+Åbn http://localhost:5173. Gå med pilene eller A/D, hop med mellemrum, gø med X,
+prut med C (når Mads har bønner), snus med S, pause med P og lyd fra med M.
+Tablets og telefoner får knapper på skærmen.
+
+Bygget på motoren fra [Chicken Run Away](https://github.com/Ostekagen/chicken-run-away).

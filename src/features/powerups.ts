@@ -1,17 +1,19 @@
-// Power-ups: registers the "powerup" level object.
+// Mads' abilities and power-ups: registers the "powerup" level object.
+// Bark (X/J, always available): a short "WUF" wave that stuns what it hits.
+// Fart (C/K, needs the "boenner" power-up): stuns everything on screen, once.
+// Sniff (S/L, always available): shows the way to the goal for a moment.
 import Phaser from 'phaser';
 import { ensureTexture } from '../art';
 import { playSound } from '../audio';
-import { CHICKEN, POWERUPS, PowerUpKind } from '../config';
+import { MADS, POWERUPS, PowerUpKind } from '../config';
 import { objectProperty, registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
-import { eggCooldownMs } from '../upgrades';
 
 const PICK_UP_SIZE = 24;
-const EGG_SIZE = 16;
+const BARK_SIZE = 20;
 
 interface PowerUpState {
-  eggs: Phaser.Physics.Arcade.Group;
+  barks: Phaser.Physics.Arcade.Group;
   pickUps: Phaser.Physics.Arcade.Image[];
 }
 
@@ -23,57 +25,59 @@ registerLevelObject('powerup', (scene, object) => {
   spawnPowerUp(scene, kind, object.x ?? 0, object.y ?? 0);
 });
 
-// The eggs in flight, for overlap checks. Destroy an egg when it hits something.
-export function getEggs(scene: GameScene) {
-  return stateOf(scene).eggs;
+// The bark waves in flight, for overlap checks. Destroy a wave when it hits something.
+export function getBarks(scene: GameScene) {
+  return stateOf(scene).barks;
 }
 
 export function spawnPowerUp(scene: GameScene, kind: PowerUpKind, x: number, feetY: number) {
   const key = ensureTexture(scene, `powerup-${kind}`, POWERUPS.colors[kind], PICK_UP_SIZE, PICK_UP_SIZE);
   const pickUp = scene.physics.add.staticImage(x, feetY - PICK_UP_SIZE / 2, key);
   stateOf(scene).pickUps.push(pickUp);
-  scene.physics.add.overlap(scene.chicken, pickUp, () => {
+  scene.physics.add.overlap(scene.mads, pickUp, () => {
     if (!pickUp.visible) return;
     pickUp.setVisible(false);
-    scene.chicken.setPowerUp(kind);
+    scene.mads.setPowerUp(kind);
     playSound(scene, 'sfx-powerup');
   });
 }
 
-// One set of eggs, pick-ups and keys per run of the scene.
+// One set of barks, pick-ups and keys per run of the scene.
 function stateOf(scene: GameScene) {
   const existing = states.get(scene);
   if (existing) return existing;
 
-  const state: PowerUpState = { eggs: scene.physics.add.group(), pickUps: [] };
+  const state: PowerUpState = { barks: scene.physics.add.group(), pickUps: [] };
   states.set(scene, state);
-  scene.physics.add.collider(state.eggs, scene.ground, (egg) => (egg as Phaser.GameObjects.GameObject).destroy());
+  scene.physics.add.collider(state.barks, scene.ground, (wave) => (wave as Phaser.GameObjects.GameObject).destroy());
 
   // Key events, because polling misses a tap shorter than a frame.
   const K = Phaser.Input.Keyboard.KeyCodes;
-  let nextThrowAt = 0;
-  const tryThrow = () => {
-    if (scene.chicken.powerUp !== 'egg-throw' || scene.time.now < nextThrowAt) return;
-    nextThrowAt = scene.time.now + eggCooldownMs();
-    throwEgg(scene, state.eggs);
+  let nextBarkAt = 0;
+  const tryBark = () => {
+    if (scene.isFinished || scene.time.now < nextBarkAt) return;
+    nextBarkAt = scene.time.now + MADS.barkCooldownMs;
+    bark(scene, state.barks);
   };
-  const tryCrow = () => {
-    if (scene.chicken.powerUp === 'mighty-crow') crow(scene);
+  const tryFart = () => {
+    if (scene.mads.powerUp === 'boenner') fart(scene);
   };
-  const useAction = () => {
-    tryThrow();
-    tryCrow();
-  };
-  onKeys(scene, [K.X, K.J], tryThrow);
-  onKeys(scene, [K.C, K.K], tryCrow);
+  const sniff = () => scene.events.emit('mads:sniff');
+  // The touch action button barks, or farts while holding beans.
+  const useAction = () => (scene.mads.powerUp === 'boenner' ? tryFart() : tryBark());
+  onKeys(scene, [K.X, K.J], tryBark);
+  onKeys(scene, [K.C, K.K], tryFart);
+  onKeys(scene, [K.S, K.L], sniff);
   scene.events.on('input:action', useAction);
+  scene.events.on('input:sniff', sniff);
 
-  // A caught chicken gets its pick-ups back, so a level can't be left without one it needs.
+  // A caught Mads gets the pick-ups back, so a level can't be left without one it needs.
   const restorePickUps = () => state.pickUps.forEach((pickUp) => pickUp.setVisible(true));
-  scene.events.on('chicken:respawned', restorePickUps);
+  scene.events.on('mads:respawned', restorePickUps);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-    scene.events.off('chicken:respawned', restorePickUps);
+    scene.events.off('mads:respawned', restorePickUps);
     scene.events.off('input:action', useAction);
+    scene.events.off('input:sniff', sniff);
     states.delete(scene);
   });
   return state;
@@ -84,29 +88,31 @@ function onKeys(scene: GameScene, keyCodes: number[], action: () => void) {
   for (const code of keyCodes) scene.input.keyboard!.addKey(code).on('down', action);
 }
 
-function throwEgg(scene: GameScene, eggs: Phaser.Physics.Arcade.Group) {
-  const { chicken } = scene;
-  const direction = chicken.flipX ? -1 : 1;
-  const key = ensureTexture(scene, 'egg', 0xfff6e0, EGG_SIZE, EGG_SIZE);
-  const egg: Phaser.Physics.Arcade.Image = eggs.create(chicken.x + direction * EGG_SIZE, chicken.y - 4, key);
-  egg.setVelocity(direction * POWERUPS.eggSpeed, -POWERUPS.eggArcSpeed);
-  egg.setGravityY(POWERUPS.eggGravity - CHICKEN.gravity);
-  scene.time.delayedCall(POWERUPS.eggLifeMs, () => egg.destroy());
-  playSound(scene, 'sfx-egg');
+function bark(scene: GameScene, barks: Phaser.Physics.Arcade.Group) {
+  const { mads } = scene;
+  const direction = mads.flipX ? -1 : 1;
+  const key = ensureTexture(scene, 'bark', 0xffffff, BARK_SIZE, BARK_SIZE);
+  const wave: Phaser.Physics.Arcade.Image = barks.create(mads.x + direction * BARK_SIZE, mads.y - 4, key);
+  wave.setFlipX(direction < 0).setAlpha(0.85);
+  (wave.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
+  wave.setVelocityX(direction * MADS.barkSpeed);
+  scene.tweens.add({ targets: wave, scale: 1.6, alpha: 0, duration: MADS.barkLifeMs });
+  scene.time.delayedCall(MADS.barkLifeMs, () => wave.destroy());
+  scene.events.emit('mads:bark');
+  playSound(scene, 'sfx-bark');
 }
 
-function crow(scene: GameScene) {
-  const { chicken } = scene;
-  chicken.setPowerUp(null);
-  scene.events.emit('chicken:crow');
-  playSound(scene, 'sfx-crow');
-  const ring = scene.add.circle(chicken.x, chicken.y, chicken.width / 2);
-  ring.setStrokeStyle(6, POWERUPS.colors['mighty-crow']);
+function fart(scene: GameScene) {
+  const { mads } = scene;
+  mads.setPowerUp(null);
+  scene.events.emit('mads:fart');
+  playSound(scene, 'sfx-fart');
+  const cloud = scene.add.circle(mads.x, mads.y, mads.width / 2, POWERUPS.colors.boenner, 0.5);
   scene.tweens.add({
-    targets: ring,
-    radius: POWERUPS.crowRingRadius,
+    targets: cloud,
+    radius: POWERUPS.fartRingRadius,
     alpha: 0,
-    duration: POWERUPS.crowRingMs,
-    onComplete: () => ring.destroy(),
+    duration: POWERUPS.fartRingMs,
+    onComplete: () => cloud.destroy(),
   });
 }

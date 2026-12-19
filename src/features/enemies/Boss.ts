@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { ensureTexture } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
-import { crowStunMs } from '../../upgrades';
 import { clearCleavers, throwCleaver } from './cleavers';
-import { dropEggThrow, onEggHit } from './powerupAdapter';
+import { spawnPowerUp } from '../powerups';
+import { onBarkHit } from './powerupAdapter';
 import { isLanding, levelOver, listen, playSound, showDizzy, showThrow } from './shared';
 
 const BODY = { width: 28, height: 52, offsetX: 6, offsetY: 4 };
@@ -47,7 +47,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.setScale(scale).setDepth(1);
     this.body.setSize(BODY.width, BODY.height).setOffset(BODY.offsetX, BODY.offsetY);
     this.body.setAllowGravity(false).setImmovable(true);
-    scene.physics.add.overlap(scene.chicken, this, () => this.touch());
+    scene.physics.add.overlap(scene.mads, this, () => this.touch());
 
     const room = scene.physics.world.bounds.right - x - penWidth / 2;
     const penX = x + (room > penOffsetX ? penOffsetX : -penOffsetX);
@@ -56,8 +56,8 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     this.pipRow = this.createPips();
 
     listen(scene, Phaser.Scenes.Events.UPDATE, (time: number) => this.tick(time));
-    listen(scene, 'chicken:crow', () => this.onCrow());
-    listen(scene, 'chicken:respawned', () => this.onRespawned());
+    listen(scene, 'mads:fart', () => this.onCrow());
+    listen(scene, 'mads:respawned', () => this.onRespawned());
   }
 
   private createPips() {
@@ -70,13 +70,13 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
 
   private tick(time: number) {
     if (this.mode === 'defeated' || levelOver(this.scene)) return;
-    onEggHit(this.scene, this, () => this.hitByEgg(time));
+    onBarkHit(this.scene, this, () => this.hitByBark(time));
     if (this.hits >= ENEMIES.boss.hitsToDefeat) return;
 
-    const { chicken } = this.scene;
-    this.setFlipX(chicken.x < this.x);
+    const { mads } = this.scene;
+    this.setFlipX(mads.x < this.x);
     if (this.mode === 'waiting') {
-      if (Math.abs(chicken.x - this.x) < ENEMIES.boss.wakeDistanceX) this.startVolley(time);
+      if (Math.abs(mads.x - this.x) < ENEMIES.boss.wakeDistanceX) this.startVolley(time);
       return;
     }
     this.maybeDrop(time);
@@ -103,12 +103,12 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
   }
 
   private throwFan(time: number) {
-    const { chicken } = this.scene;
+    const { mads } = this.scene;
     const { fanSpreadX, throwFlightMs } = ENEMIES.boss;
     const { fan, gapMs } = this.phase();
     for (let i = 0; i < fan; i++) {
       const offset = (i - (fan - 1) / 2) * fanSpreadX;
-      throwCleaver(this.scene, this.x, this.y - 30, chicken.x + offset, chicken.y, throwFlightMs);
+      throwCleaver(this.scene, this.x, this.y - 30, mads.x + offset, mads.y, throwFlightMs);
       showThrow(this);
     }
     this.throwsLeft -= 1;
@@ -125,17 +125,17 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
   }
 
   private onCrow() {
-    if (this.mode === 'attacking' || this.mode === 'dazed') this.daze(crowStunMs());
+    if (this.mode === 'attacking' || this.mode === 'dazed') this.daze(ENEMIES.stunMs);
   }
 
   private touch() {
-    const { chicken, time } = this.scene;
+    const { mads, time } = this.scene;
     const { stompBounce } = ENEMIES;
     const { safeAfterStompMs, stompPushSpeed } = ENEMIES.boss;
     if (this.mode === 'defeated' || levelOver(this.scene)) return;
     if (isLanding(this.scene, this.body)) {
-      chicken.setVelocityY(-stompBounce);
-      chicken.setVelocityX(chicken.x < this.x ? -stompPushSpeed : stompPushSpeed);
+      mads.setVelocityY(-stompBounce);
+      mads.setVelocityX(mads.x < this.x ? -stompPushSpeed : stompPushSpeed);
       playSound(this.scene, 'sfx-stomp');
       if (this.mode === 'dazed') {
         this.takeDamage(time.now);
@@ -144,12 +144,12 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
         this.dazedUntil = 0;
       }
     } else if (this.mode === 'attacking' && time.now >= this.safeUntil) {
-      chicken.takeHit();
+      mads.takeHit();
     }
   }
 
   // Eggs that land too soon after the last one just splat, so all three phases get played.
-  private hitByEgg(time: number) {
+  private hitByBark(time: number) {
     if (time < this.eggProofUntil) return;
     this.eggProofUntil = time + ENEMIES.boss.eggProofMs;
     this.takeDamage(time);
@@ -170,7 +170,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
     if (time < this.nextDropAt) return;
     this.nextDropAt = time + dropEveryMs;
     this.dropSide *= -1;
-    dropEggThrow(this.scene, this.x + this.dropSide * dropOffsetX, this.feetY());
+    spawnPowerUp(this.scene, 'boenner', this.x + this.dropSide * dropOffsetX, this.feetY());
   }
 
   private feetY() {

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as backdrops from './backdrops.mjs';
 import { catFrames, crabFrames, dogFrames, foxFrames, gooseFrames, pigeonFrames, ratFrames, vanFrames, workerFrames } from './enemies.mjs';
-import { butcherFrames, chickenFrames, scooterButcherFrames } from './heroes.mjs';
+import { butcherFrames, madsFrames, scooterButcherFrames } from './heroes.mjs';
 import {
   bounceFrames, checkpointFrames, cleaver, corn, crate, egg, goal, goldenEgg, hats, movingPlatform, powerups, sausage, shopIcons,
 } from './items.mjs';
@@ -15,7 +15,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ASSETS = join(ROOT, 'public', 'assets');
 
 const sheets = {
-  chicken: chickenFrames,
+  mads: madsFrames,
   butcher: butcherFrames,
   worker: workerFrames,
   rat: ratFrames,
@@ -65,7 +65,7 @@ for (const theme of THEMES) {
 
 // ---------------------------------------------------------------- contact sheet
 const SCALE = 4;
-const ORIGINAL_SHEETS = ['chicken', 'butcher', 'worker', 'rat', 'dog', 'fox', 'goose', 'van', 'checkpoint'];
+const ORIGINAL_SHEETS = ['mads', 'butcher', 'worker', 'rat', 'dog', 'fox', 'goose', 'van', 'checkpoint'];
 
 function originalRows() {
   const rows = [];
@@ -88,7 +88,7 @@ function update1Rows() {
   add('crate', [crate]);
   add('moving-platform', [movingPlatform]);
   add('hats', Object.values(hats));
-  add('hats on the chicken', Object.values(hats).flatMap((image) => [hatOnChicken(image, 0), hatOnChicken(image, 1), hatOnChicken(image, 6)]));
+  add('hats on the mads', Object.values(hats).flatMap((image) => [hatOnMads(image, 0), hatOnMads(image, 1), hatOnMads(image, 6)]));
   add('shop icons', Object.values(shopIcons));
   for (const theme of ['market', 'rooftops', 'harbour']) add(`tiles-${theme}`, [tilesets[theme]], 4);
   add('backdrops', [backdrops.market, backdrops.rooftops], 1);
@@ -97,11 +97,11 @@ function update1Rows() {
   return rows;
 }
 
-// A chicken frame wearing a hat, placed by the rule in items.mjs.
-function hatOnChicken(hatImage, frameIndex) {
+// A mads frame wearing a hat, placed by the rule in items.mjs.
+function hatOnMads(hatImage, frameIndex) {
   const frame = new Canvas(28, 34);
   const bob = [0, 1, 0, 1, 0, 1, 1][frameIndex];
-  frame.blit(chickenFrames[frameIndex], 0, 6);
+  frame.blit(madsFrames[frameIndex], 0, 6);
   frame.blit(hatImage, 19 - 10, 6 + 6 + bob - 14);
   return frame;
 }
@@ -156,7 +156,7 @@ function levelMockup() {
   tileAt(4, 64, 264);
   tileAt(5, 480, 264);
   tileAt(6, 512, 264);
-  frame.blit(chickenFrames[1], 200, 268);
+  frame.blit(madsFrames[1], 200, 268);
   frame.blit(butcherFrames[0], 96, 240);
   frame.blit(corn, 208, 176);
   return frame;
@@ -182,7 +182,7 @@ function worldTwoMockup(theme) {
   }
   for (let x = 160; x < 288; x += 32) tileAt(2, x, 200);
   for (let i = 4; i < 8; i++) tileAt(i, 32 + (i - 4) * 32 + (i > 5 ? 448 : 0), 264);
-  frame.blit(chickenFrames[1], 200, 268);
+  frame.blit(madsFrames[1], 200, 268);
   frame.blit(hats.straw, 200 + 9, 268 + 6 + 1 - 14);
   frame.blit(corn, 208, 176);
   if (theme === 'market') {

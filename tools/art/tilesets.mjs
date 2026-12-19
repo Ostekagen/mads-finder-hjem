@@ -459,7 +459,7 @@ const CONE = [
   '.....rrrrrrrrrrrrrrrrrrrrrr.....',
 ];
 
-// A yellow chicken-crossing sign.
+// A yellow mads-crossing sign.
 const SIGN = [
   '...............KK...............',
   '..............KYYK..............',

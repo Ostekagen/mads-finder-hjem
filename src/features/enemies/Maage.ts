@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { ensureTexture } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
-import { crowStunMs } from '../../upgrades';
 import type { Foe } from './Enemy';
 import { isLanding, levelOver, playIfExists, playSound, showDizzy } from './shared';
 
@@ -19,8 +18,8 @@ const FEATHER_COLOR = 0xe4e7ee;
 
 type Mode = 'cruise' | 'tell' | 'swoop';
 
-// Flies back and forth in a gentle wave, and swoops at a chicken passing below.
-export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
+// Flies back and forth in a gentle wave, and swoops at a mads passing below.
+export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
   declare body: Phaser.Physics.Arcade.Body;
   declare scene: GameScene;
 
@@ -41,15 +40,15 @@ export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
   private swoopTo = new Phaser.Math.Vector2();
 
   constructor(scene: GameScene, x: number, feetY: number) {
-    const { color, width, height } = ENEMIES.kinds.pigeon;
-    super(scene, x, feetY - height / 2, ensureTexture(scene, 'pigeon', color, width, height));
+    const { color, width, height } = ENEMIES.kinds.maage;
+    super(scene, x, feetY - height / 2, ensureTexture(scene, 'maage', color, width, height));
     this.homeX = this.x;
     this.homeY = this.y;
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.body.setAllowGravity(false);
-    scene.physics.add.overlap(scene.chicken, this, () => this.touch());
-    playIfExists(this, 'pigeon-fly');
+    scene.physics.add.overlap(scene.mads, this, () => this.touch());
+    playIfExists(this, 'maage-fly');
   }
 
   tick(time: number) {
@@ -67,9 +66,9 @@ export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
   }
 
   stun(time: number) {
-    this.stunnedUntil = time + crowStunMs();
+    this.stunnedUntil = time + ENEMIES.stunMs;
     this.stopDizzy?.();
-    this.stopDizzy = showDizzy(this.scene, this, crowStunMs());
+    this.stopDizzy = showDizzy(this.scene, this, ENEMIES.stunMs);
   }
 
   reset(time: number) {
@@ -78,15 +77,15 @@ export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.mode = 'cruise';
     this.direction = -1;
     this.waveClock = 0;
-    this.nextSwoopAt = time + ENEMIES.pigeon.swoopCooldownMs;
+    this.nextSwoopAt = time + ENEMIES.maage.swoopCooldownMs;
     this.setPosition(this.homeX, this.homeY);
     this.body.reset(this.homeX, this.homeY);
   }
 
-  hitByEgg() {
+  hitByBark() {
     if (!this.alive) return;
     this.defeat();
-    const away = this.x < this.scene.chicken.x ? -1 : 1;
+    const away = this.x < this.scene.mads.x ? -1 : 1;
     playSound(this.scene, 'sfx-stomp');
     this.puffFeathers();
     this.scene.tweens.add({
@@ -101,38 +100,38 @@ export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
   }
 
   private cruise(time: number, dt: number) {
-    const { rangeX, waveY, waveMs } = ENEMIES.pigeon;
-    const speed = ENEMIES.kinds.pigeon.speed;
+    const { rangeX, waveY, waveMs } = ENEMIES.maage;
+    const speed = ENEMIES.kinds.maage.speed;
     if (this.x > this.homeX + rangeX) this.direction = -1;
     else if (this.x < this.homeX - rangeX) this.direction = 1;
     this.waveClock += dt;
     const bounds = this.scene.physics.world.bounds;
     const x = Phaser.Math.Clamp(this.x + (this.direction * speed * dt) / 1000, bounds.left, bounds.right);
     this.setPosition(x, this.homeY + waveY * Math.sin((this.waveClock / waveMs) * Math.PI * 2));
-    if (time >= this.nextSwoopAt && this.seesChickenBelow()) {
+    if (time >= this.nextSwoopAt && this.seesMadsBelow()) {
       this.mode = 'tell';
       this.modeStartedAt = time;
       this.swoopFrom.set(this.x, this.y);
-      this.direction = Math.sign(this.scene.chicken.x - this.x) || this.direction;
+      this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
     }
   }
 
   // Flutters up a little so the swoop can be seen coming.
   private tell(time: number) {
-    const { tellMs } = ENEMIES.pigeon;
+    const { tellMs } = ENEMIES.maage;
     const t = Math.min(1, (time - this.modeStartedAt) / tellMs);
     this.setPosition(this.swoopFrom.x, this.swoopFrom.y - TELL_RISE_PX * Math.sin(t * Math.PI));
     if (t < 1) return;
-    const { chicken } = this.scene;
+    const { mads } = this.scene;
     this.mode = 'swoop';
     this.modeStartedAt = time;
-    this.swoopTo.set(chicken.x, chicken.y);
-    this.direction = Math.sign(chicken.x - this.x) || this.direction;
+    this.swoopTo.set(mads.x, mads.y);
+    this.direction = Math.sign(mads.x - this.x) || this.direction;
   }
 
-  // Dives through where the chicken was, and climbs back to cruising height beyond it.
+  // Dives through where the mads was, and climbs back to cruising height beyond it.
   private swoop(time: number) {
-    const { swoopMs, swoopCooldownMs } = ENEMIES.pigeon;
+    const { swoopMs, swoopCooldownMs } = ENEMIES.maage;
     const t = Math.min(1, (time - this.modeStartedAt) / swoopMs);
     const { x: fromX, y: fromY } = this.swoopFrom;
     const { x: toX, y: toY } = this.swoopTo;
@@ -147,24 +146,24 @@ export class Pigeon extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.nextSwoopAt = time + swoopCooldownMs;
   }
 
-  private seesChickenBelow() {
-    const { chicken } = this.scene;
-    const { swoopNoticeX, swoopMinDropY, swoopMaxDropY } = ENEMIES.pigeon;
-    const drop = chicken.y - this.y;
-    return Math.abs(chicken.x - this.x) < swoopNoticeX && drop > swoopMinDropY && drop < swoopMaxDropY;
+  private seesMadsBelow() {
+    const { mads } = this.scene;
+    const { swoopNoticeX, swoopMinDropY, swoopMaxDropY } = ENEMIES.maage;
+    const drop = mads.y - this.y;
+    return Math.abs(mads.x - this.x) < swoopNoticeX && drop > swoopMinDropY && drop < swoopMaxDropY;
   }
 
   private touch() {
     if (levelOver(this.scene) || !this.alive) return;
     const stunned = this.scene.time.now < this.stunnedUntil;
     if (isLanding(this.scene, this.body)) this.stomped();
-    else if (!stunned) this.scene.chicken.takeHit();
+    else if (!stunned) this.scene.mads.takeHit();
   }
 
   // Squashed flat, then tumbles out of the sky in a puff of feathers.
   private stomped() {
     this.defeat();
-    this.scene.chicken.setVelocityY(-ENEMIES.stompBounce);
+    this.scene.mads.setVelocityY(-ENEMIES.stompBounce);
     playSound(this.scene, 'sfx-stomp');
     this.puffFeathers();
     this.scene.tweens.add({ targets: this, scaleY: SQUASHED_SCALE, duration: SQUASHED_MS });

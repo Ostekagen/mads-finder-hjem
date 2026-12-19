@@ -1,25 +1,22 @@
 // Checks every level in src/levels.ts: map structure, object placement, and that
 // the goal can be reached on tile data alone, with the jump limits below and no
-// power-ups. Runs a small copy of the chicken's physics from each place it can
+// power-ups. Runs a small copy of the mads's physics from each place it can
 // stand. Bounce awnings count as a higher jump, and the path of a moving platform
-// counts as a surface the chicken can ride along. Moving levels must be finishable
+// counts as a surface the mads can ride along. Moving levels must be finishable
 // without going left and without falling behind the screen. Pass --route <file> to
 // also write the route found, for playtesting scripts.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const SIZE = 32;
-const TILESETS = ['slaughterhouse', 'farm', 'road', 'market', 'rooftops', 'harbour'];
-const MAIN_LEVELS = {
-  'level-1': 'slaughterhouse', 'level-2': 'farm', 'level-3': 'road',
-  'level-4': 'market', 'level-5': 'rooftops', 'level-6': 'harbour',
-};
-const BOSS_LEVELS = { boss: 'road', 'boss-2': 'harbour' };
-const WORLD_2 = ['level-4', 'level-5', 'level-6', 'boss-2'];
-const ENEMY_KINDS = ['worker', 'rat', 'dog', 'goose', 'fox', 'van', 'pigeon', 'cat', 'crab'];
-const POWERUP_KINDS = ['egg-throw', 'flappy-wings', 'feather-armor', 'corn-rush', 'mighty-crow'];
+const TILESETS = ['rema', 'soe', 'legeplads', 'hjem'];
+const MAIN_LEVELS = { 'level-1': 'rema', 'level-2': 'soe', 'level-3': 'legeplads' };
+const BOSS_LEVELS = { boss: 'legeplads' };
+const WORLD_2 = [];
+const ENEMY_KINDS = ['ansat', 'vogn', 'svane', 'maage', 'and'];
+const POWERUP_KINDS = ['lagkage', 'boenner'];
 const [TOP, FILL, ONE_WAY, HAZARD] = [1, 2, 3, 4];
 
-// Same numbers as CHICKEN in src/config.ts.
+// Same numbers as MADS in src/config.ts.
 const GRAVITY = 1200;
 const MAX_FALL = 620;
 const RUN_SPEED = 200;
@@ -97,7 +94,7 @@ function loadMap(name) {
   const standable = (x, y) => (solid(x, y) || tileAt(x, y) === ONE_WAY) && x >= 0 && x < map.width
     && !solid(x, y - 1) && tileAt(x, y - 1) !== HAZARD;
 
-  // Landing anywhere on an awning throws the chicken up, so those tiles have no other move.
+  // Landing anywhere on an awning throws the mads up, so those tiles have no other move.
   const bounceAt = new Map();
   for (const object of objects.filter((o) => o.type === 'bounce')) {
     const row = object.y / SIZE;
@@ -136,7 +133,7 @@ function checkStructure(name, level, fail) {
     if (object.type === 'enemy' && !ENEMY_KINDS.includes(kind)) fail(`enemy with kind ${kind}`);
     if (object.type === 'powerup' && !POWERUP_KINDS.includes(kind)) fail(`power-up with kind ${kind}`);
     const footed = ['enemy', 'checkpoint', 'boss', 'scooter-boss', 'bounce'].includes(object.type)
-      && !(object.type === 'enemy' && kind === 'pigeon')
+      && !(object.type === 'enemy' && kind === 'maage')
       || ['spawn', 'goal'].includes(object.name);
     if (footed && !(object.name === 'goal' && isBossLevel(name))) {
       const [x, y] = [Math.floor(object.x / SIZE), object.y / SIZE];
@@ -144,7 +141,7 @@ function checkStructure(name, level, fail) {
         fail(`${object.name || object.type} at column ${x} is not standing on a tile`);
       }
     }
-    if (object.type === 'enemy' && kind === 'pigeon') checkPigeon(object, level, fail);
+    if (object.type === 'enemy' && kind === 'maage') checkPigeon(object, level, fail);
     if (object.type === 'enemy' && kind === 'cat') checkCat(object, level, fail);
     if (object.type === 'bounce') {
       const power = property(object, 'power');
@@ -155,9 +152,6 @@ function checkStructure(name, level, fail) {
     if (objects.filter((object) => object.name === objectName).length !== 1) fail(`needs exactly one ${objectName}`);
   }
   if (name === 'boss' && objects.filter((object) => object.type === 'boss').length !== 1) fail('needs a boss object');
-  if (name === 'boss-2' && objects.filter((object) => object.type === 'scooter-boss').length !== 1) {
-    fail('needs a scooter-boss object');
-  }
 }
 
 // A pigeon's point is its feet while flying, 3-5 tiles above the floor below it.
@@ -239,8 +233,8 @@ function checkScooterArena({ objects, solid, tileAt }, fail, notes) {
 }
 
 function checkSpareEggs({ objects }, fail) {
-  const spare = objects.some((object) => object.type === 'powerup' && property(object, 'kind') === 'egg-throw');
-  if (!spare) fail('boss arena needs a spare egg-throw power-up');
+  const spare = objects.some((object) => object.type === 'powerup' && property(object, 'kind') === 'boenner');
+  if (!spare) fail('boss arena needs a spare boenner power-up');
 }
 
 function checkMainLevel(name, level, fail, notes) {
@@ -249,10 +243,10 @@ function checkMainLevel(name, level, fail, notes) {
   const checkpoints = count('checkpoint');
   const [fewest, most] = CHECKPOINTS[world];
   if (checkpoints < fewest || checkpoints > most) fail(`has ${checkpoints} checkpoints, wants ${fewest}-${most}`);
-  if (count('golden-egg') !== 3) fail(`has ${count('golden-egg')} golden eggs, wants 3`);
-  if (count('corn') < MIN_CORN[world]) fail(`has ${count('corn')} corn, wants at least ${MIN_CORN[world]}`);
+  if (count('gave') !== 3) fail(`has ${count('gave')} presents, wants 3`);
+  if (count('kiks') < MIN_CORN[world]) fail(`has ${count('kiks')} biscuits, wants at least ${MIN_CORN[world]}`);
   const props = count('bounce') + count('moving-platform') ? `, ${count('bounce')} bounces, ${count('moving-platform')} moving platforms` : '';
-  notes.push(`${count('corn')} corn, ${checkpoints} checkpoints, ${count('enemy')} enemies, ${count('powerup')} power-ups${props}`);
+  notes.push(`${count('kiks')} biscuits, ${checkpoints} checkpoints, ${count('enemy')} enemies, ${count('powerup')} power-ups${props}`);
 }
 
 function checkChases(level, fail, notes) {
@@ -347,7 +341,7 @@ function moves(level, x, row, limits, allowRunUp, touched) {
     if (landing && key(...landing.tile) !== key(x, row)) found.push({ to: landing.tile, time: landing.time, ...move });
   };
 
-  // An awning throws the chicken up whatever it does, so it can only steer.
+  // An awning throws the mads up whatever it does, so it can only steer.
   const power = bounceAt.get(key(x, row));
   if (power) {
     for (const direction of [-1, 1]) {
@@ -579,7 +573,7 @@ function checkPath(name, level, fail, notes) {
     return touched.has(key(x, row)) || full.parents.has(key(x, row + 1));
   };
   for (const object of objects) {
-    if (['golden-egg', 'checkpoint', 'powerup', 'enemy', 'bounce'].includes(object.type) && !touchedOrStood(object)) {
+    if (['gave', 'checkpoint', 'powerup', 'enemy', 'bounce'].includes(object.type) && !touchedOrStood(object)) {
       fail(`${object.type} at column ${Math.floor(object.x / SIZE)}, row ${object.y / SIZE} is out of reach`);
     }
   }
@@ -588,13 +582,14 @@ function checkPath(name, level, fail, notes) {
       fail(`moving-platform at column ${platform.tiles[0][0]} can never be stood on`);
     }
   });
-  const missedCorn = objects.filter((object) => object.type === 'corn' && !touchedOrStood(object));
-  if (missedCorn.length) notes.push(`${missedCorn.length} corn only reachable with a power-up`);
+  const missedCorn = objects.filter((object) => object.type === 'kiks' && !touchedOrStood(object));
+  if (missedCorn.length) notes.push(`${missedCorn.length} biscuits only reachable with a power-up`);
   return found;
 }
 
-const levelNames = [...readFileSync('src/levels.ts', 'utf8').matchAll(/levels: (\[.*?\])/g)]
-  .flatMap((match) => JSON.parse(match[1].replaceAll("'", '"')));
+const levelList = readFileSync('src/levels.ts', 'utf8').match(/LEVELS = (\[.*?\])/);
+if (!levelList) throw new Error('src/levels.ts has no LEVELS list');
+const levelNames = JSON.parse(levelList[1].replaceAll("'", '"'));
 let failures = 0;
 
 for (const name of levelNames) {

@@ -2,60 +2,74 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, TILESET_COLUMNS, TILE_SIZE } from '../config';
 import { LEVELS } from '../levels';
 
-// Frame sizes match docs/CONTRACTS.md. A spritesheet keeps the plain key, so a sprite made
-// with just that key shows frame 0.
-const SPRITESHEETS: [key: string, width: number, height: number][] = [
-  ['chicken', 28, 28],
-  ['butcher', 40, 56],
-  ['worker', 28, 40],
-  ['rat', 28, 16],
-  ['dog', 40, 24],
-  ['fox', 40, 24],
-  ['goose', 28, 32],
-  ['van', 96, 48],
-  ['checkpoint', 24, 48],
-  // Update 1. Cat and scooter butcher have a third frame: the pounce, and dazed.
-  ['pigeon', 28, 20],
-  ['cat', 32, 24],
-  ['crab', 32, 20],
-  ['scooter-butcher', 64, 56],
-  ['bounce', 64, 16], // frame 0 resting, frame 1 squashed
+// Every asset the game loads. Names, sizes and frames are fixed in docs/CONTRACTS.md, so
+// agents can use a key before its art exists. A missing file becomes a plain placeholder.
+// A spritesheet keeps the plain key, so a sprite made with just that key shows frame 0.
+const SPRITESHEETS: [key: string, width: number, height: number, color: number][] = [
+  ['mads', 28, 28, 0xc68642],
+  ['kaos-kat', 40, 32, 0xe8742a],
+  ['ansat', 28, 40, 0x1f4e9c],
+  ['vogn', 40, 32, 0xb8bcc4],
+  ['svane', 32, 32, 0xf4f4f4],
+  ['maage', 28, 20, 0xdfe6ee],
+  ['and', 28, 20, 0x5b8c3a],
+  ['william', 24, 48, 0x1d2b4f],
+  ['frederik', 24, 40, 0x1d2b4f],
+  ['mor', 24, 48, 0x2b2b33],
+  ['far', 24, 52, 0x1d2b4f],
+  ['checkpoint', 24, 48, 0xc8102e],
+  ['bounce', 64, 16, 0x3a3a3a],
 ];
 
-const IMAGES = [
-  'cleaver', 'egg', 'corn', 'golden-egg', 'goal',
-  'powerup-egg-throw', 'powerup-flappy-wings', 'powerup-feather-armor', 'powerup-corn-rush', 'powerup-mighty-crow',
-  // Update 1
-  'sausage', 'crate', 'moving-platform', 'hat-straw', 'hat-pirate', 'hat-crown',
-  'shop-extra-heart', 'shop-corn-magnet', 'shop-longer-powerups', 'shop-egg-basket', 'shop-feather-start',
-  'shop-hat-straw', 'shop-hat-pirate', 'shop-hat-crown',
+const IMAGES: [key: string, width: number, height: number, color: number][] = [
+  ['kiks', 16, 16, 0xd9b382],
+  ['gave', 20, 20, 0xe5383b],
+  ['goal', 32, 64, 0xffe14d],
+  ['garnnoegle', 16, 16, 0xd64545],
+  ['bark', 20, 20, 0xffffff],
+  ['snuse-pil', 24, 24, 0xffe14d],
+  ['powerup-lagkage', 24, 24, 0xff9eb5],
+  ['powerup-boenner', 24, 24, 0x9bc53d],
+  ['moving-platform', 96, 16, 0x8b5a2b],
+  ['flag-guirlande', 128, 24, 0xc8102e],
+  ['dannebrog', 24, 48, 0xc8102e],
+  ['ballon', 16, 24, 0xe5383b],
+  ['lagkage-stor', 48, 40, 0xff9eb5],
+  ['bil', 96, 40, 0xf4f4f4],
 ];
 
-const THEMES = ['slaughterhouse', 'farm', 'road', 'market', 'rooftops', 'harbour'];
+// Each theme has tiles-<theme>.png (8 tiles of 32x32 in a row) and bg-<theme>.png (640x360).
+const THEMES = ['rema', 'soe', 'legeplads', 'hjem'];
 
 const SOUNDS = [
-  'sfx-jump', 'sfx-hit', 'sfx-stomp', 'sfx-corn', 'sfx-egg', 'sfx-powerup', 'sfx-checkpoint', 'sfx-crow',
-  'music-slaughterhouse', 'music-farm', 'music-road', 'music-boss',
-  'sfx-buy', 'sfx-bounce', 'sfx-splash', 'music-market', 'music-rooftops', 'music-harbour', 'music-boss-2',
+  'sfx-jump', 'sfx-hit', 'sfx-stomp', 'sfx-kiks', 'sfx-gave', 'sfx-powerup', 'sfx-checkpoint',
+  'sfx-bark', 'sfx-fart', 'sfx-sniff', 'sfx-mjav', 'sfx-hvaes', 'sfx-bounce', 'sfx-splash', 'sfx-hurra',
+  'music-rema', 'music-soe', 'music-legeplads', 'music-boss', 'music-fodselsdag',
 ];
 
 const ANIMATIONS: { key: string; texture: string; start: number; end: number; frameRate: number; loop: boolean }[] = [
-  { key: 'chicken-idle', texture: 'chicken', start: 0, end: 0, frameRate: 1, loop: false },
-  { key: 'chicken-run', texture: 'chicken', start: 1, end: 4, frameRate: 12, loop: true },
-  { key: 'chicken-jump', texture: 'chicken', start: 5, end: 5, frameRate: 1, loop: false },
-  { key: 'chicken-fall', texture: 'chicken', start: 6, end: 6, frameRate: 1, loop: false },
-  { key: 'butcher-run', texture: 'butcher', start: 0, end: 3, frameRate: 10, loop: true },
-  { key: 'butcher-throw', texture: 'butcher', start: 4, end: 4, frameRate: 1, loop: false },
-  { key: 'worker-walk', texture: 'worker', start: 0, end: 1, frameRate: 5, loop: true },
-  { key: 'rat-walk', texture: 'rat', start: 0, end: 1, frameRate: 8, loop: true },
-  { key: 'dog-walk', texture: 'dog', start: 0, end: 1, frameRate: 8, loop: true },
-  { key: 'fox-walk', texture: 'fox', start: 0, end: 1, frameRate: 8, loop: true },
-  { key: 'goose-walk', texture: 'goose', start: 0, end: 1, frameRate: 6, loop: true },
-  { key: 'van-drive', texture: 'van', start: 0, end: 1, frameRate: 12, loop: true },
-  { key: 'pigeon-fly', texture: 'pigeon', start: 0, end: 1, frameRate: 8, loop: true },
-  { key: 'cat-walk', texture: 'cat', start: 0, end: 1, frameRate: 7, loop: true },
-  { key: 'crab-walk', texture: 'crab', start: 0, end: 1, frameRate: 6, loop: true },
-  { key: 'scooter-drive', texture: 'scooter-butcher', start: 0, end: 1, frameRate: 12, loop: true },
+  { key: 'mads-idle', texture: 'mads', start: 0, end: 0, frameRate: 1, loop: false },
+  { key: 'mads-run', texture: 'mads', start: 1, end: 4, frameRate: 12, loop: true },
+  { key: 'mads-jump', texture: 'mads', start: 5, end: 5, frameRate: 1, loop: false },
+  { key: 'mads-fall', texture: 'mads', start: 6, end: 6, frameRate: 1, loop: false },
+  { key: 'mads-bark', texture: 'mads', start: 7, end: 7, frameRate: 1, loop: false },
+  { key: 'kaos-kat-run', texture: 'kaos-kat', start: 0, end: 3, frameRate: 10, loop: true },
+  { key: 'kaos-kat-hiss', texture: 'kaos-kat', start: 4, end: 4, frameRate: 1, loop: false },
+  { key: 'kaos-kat-dazed', texture: 'kaos-kat', start: 5, end: 5, frameRate: 1, loop: false },
+  { key: 'ansat-walk', texture: 'ansat', start: 0, end: 1, frameRate: 5, loop: true },
+  { key: 'vogn-roll', texture: 'vogn', start: 0, end: 1, frameRate: 8, loop: true },
+  { key: 'svane-walk', texture: 'svane', start: 0, end: 1, frameRate: 6, loop: true },
+  { key: 'maage-fly', texture: 'maage', start: 0, end: 1, frameRate: 8, loop: true },
+  { key: 'and-walk', texture: 'and', start: 0, end: 1, frameRate: 8, loop: true },
+  { key: 'william-idle', texture: 'william', start: 0, end: 0, frameRate: 1, loop: false },
+  { key: 'william-cheer', texture: 'william', start: 1, end: 2, frameRate: 4, loop: true },
+  { key: 'william-throw', texture: 'william', start: 3, end: 3, frameRate: 1, loop: false },
+  { key: 'frederik-idle', texture: 'frederik', start: 0, end: 0, frameRate: 1, loop: false },
+  { key: 'frederik-cheer', texture: 'frederik', start: 1, end: 2, frameRate: 4, loop: true },
+  { key: 'mor-idle', texture: 'mor', start: 0, end: 0, frameRate: 1, loop: false },
+  { key: 'mor-cheer', texture: 'mor', start: 1, end: 2, frameRate: 4, loop: true },
+  { key: 'far-idle', texture: 'far', start: 0, end: 0, frameRate: 1, loop: false },
+  { key: 'far-cheer', texture: 'far', start: 1, end: 2, frameRate: 4, loop: true },
 ];
 
 // Loads levels, art and sound. The art is generated by tools/art/.
@@ -73,7 +87,7 @@ export class BootScene extends Phaser.Scene {
     for (const [key, frameWidth, frameHeight] of SPRITESHEETS) {
       this.load.spritesheet(key, `assets/sprites/${key}.png`, { frameWidth, frameHeight });
     }
-    for (const key of IMAGES) this.load.image(key, `assets/sprites/${key}.png`);
+    for (const [key] of IMAGES) this.load.image(key, `assets/sprites/${key}.png`);
     for (const theme of THEMES) {
       this.load.image(`tiles-${theme}`, `assets/tiles/tiles-${theme}.png`);
       this.load.image(`bg-${theme}`, `assets/backdrops/bg-${theme}.png`);
@@ -83,29 +97,33 @@ export class BootScene extends Phaser.Scene {
 
   create() {
     this.drawTiles();
-    this.drawPigPen();
+    this.addPlaceholders();
     for (const { key, texture, start, end, frameRate, loop } of ANIMATIONS) {
-      this.anims.create({
-        key,
-        frames: this.anims.generateFrameNumbers(texture, { start, end }),
-        frameRate,
-        repeat: loop ? -1 : 0,
-      });
+      // A spritesheet's frames are named 0, 1, 2... A placeholder has none, so its
+      // animations just show the whole placeholder.
+      const sheetFrames = this.textures.get(texture).getFrameNames().length;
+      const last = Math.min(end, sheetFrames - 1);
+      const frames = sheetFrames > 0
+        ? this.anims.generateFrameNumbers(texture, { start: Math.min(start, last), end: last })
+        : [{ key: texture }];
+      this.anims.create({ key, frames, frameRate, repeat: loop ? -1 : 0 });
     }
     this.scene.start('menu');
   }
 
-  private drawPigPen() {
-    const g = this.add.graphics();
-    g.fillStyle(0x6b4a2f).fillRect(0, 26, 120, 14); // mud
-    g.fillStyle(0x7c5836).fillEllipse(30, 28, 44, 8).fillEllipse(88, 30, 36, 6);
-    g.fillStyle(0xc99a5b).fillRect(0, 8, 120, 4).fillRect(0, 18, 120, 4); // rails
-    g.fillStyle(0xa87b45);
-    for (let x = 0; x <= 112; x += 28) g.fillRect(x, 2, 8, 30); // posts
-    g.generateTexture('pig-pen', 120, 40);
-    g.destroy();
+  // Plain rectangles for any art that is not made yet.
+  private addPlaceholders() {
+    for (const [key, width, height, color] of [...SPRITESHEETS, ...IMAGES]) {
+      if (this.textures.exists(key)) continue;
+      const g = this.add.graphics();
+      g.fillStyle(color).fillRect(0, 0, width, height);
+      g.lineStyle(1, 0x000000, 0.4).strokeRect(0.5, 0.5, width - 1, height - 1);
+      g.generateTexture(key, width, height);
+      g.destroy();
+    }
   }
 
+  // Tiles for themes that have no tileset yet.
   private drawTiles() {
     const g = this.add.graphics();
     // Tile 1: grass-topped ground.

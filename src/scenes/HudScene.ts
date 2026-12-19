@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { ensureTexture } from '../art';
 import { getLevelStats } from '../features/collectibles';
 import { TEXT } from '../text';
 import { clearTouch, touch } from '../touch';
@@ -14,8 +15,8 @@ const TOUCH_BUTTON_ALPHA = 0.35;
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private powerUpIcon!: Phaser.GameObjects.Image;
-  private cornText!: Phaser.GameObjects.Text;
-  private eggText!: Phaser.GameObjects.Text;
+  private kiksText!: Phaser.GameObjects.Text;
+  private gaveText!: Phaser.GameObjects.Text;
   private pauseLayer!: Phaser.GameObjects.Container;
 
   constructor() {
@@ -25,14 +26,14 @@ export class HudScene extends Phaser.Scene {
   create() {
     clearTouch();
     this.drawHeart();
-    const maxHearts = (this.scene.get('game') as GameScene).chicken.maxHearts;
+    const maxHearts = (this.scene.get('game') as GameScene).mads.maxHearts;
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
       this.add.image(18 + i * (HEART_SIZE + 4), 18, 'heart'));
-    this.powerUpIcon = this.add.image(102, 18, 'powerup-egg-throw').setVisible(false);
-    this.add.image(138, 18, 'corn');
-    this.cornText = addText(this, 150, 18, '0', 14).setOrigin(0, 0.5);
-    this.add.image(204, 18, 'golden-egg').setScale(0.75);
-    this.eggText = addText(this, 216, 18, '0/3', 14).setOrigin(0, 0.5);
+    this.powerUpIcon = this.add.image(102, 18, 'powerup-lagkage').setVisible(false);
+    this.add.image(138, 18, ensureTexture(this, 'kiks', 0xd9b382, 16, 16));
+    this.kiksText = addText(this, 150, 18, '0', 14).setOrigin(0, 0.5);
+    this.add.image(204, 18, ensureTexture(this, 'gave', 0xe5383b, 20, 20)).setScale(0.75);
+    this.gaveText = addText(this, 216, 18, '0/3', 14).setOrigin(0, 0.5);
 
     const muteLabel = () => (this.sound.mute ? 'x' : '♪');
     const mute = addButton(this, GAME_WIDTH - 62, 18, muteLabel(), () => {
@@ -54,16 +55,16 @@ export class HudScene extends Phaser.Scene {
 
   update() {
     const game = this.gameScene();
-    if (!game.chicken?.active) return;
-    this.hearts.forEach((heart, i) => heart.setAlpha(i < game.chicken.hearts ? 1 : 0.25));
+    if (!game.mads?.active) return;
+    this.hearts.forEach((heart, i) => heart.setAlpha(i < game.mads.hearts ? 1 : 0.25));
 
-    const kind = game.chicken.powerUp;
+    const kind = game.mads.powerUp;
     this.powerUpIcon.setVisible(kind !== null);
     if (kind) this.powerUpIcon.setTexture(`powerup-${kind}`);
 
     const stats = getLevelStats(game);
-    this.cornText.setText(String(stats.corn));
-    this.eggText.setText(`${stats.eggs}/${stats.eggTotal}`);
+    this.kiksText.setText(String(stats.kiks));
+    this.gaveText.setText(`${stats.gaver}/${stats.gaveTotal}`);
   }
 
   private gameScene() {
@@ -98,8 +99,11 @@ export class HudScene extends Phaser.Scene {
     this.addHoldButton(48, y, '<', (held) => { touch.left = held; });
     this.addHoldButton(130, y, '>', (held) => { touch.right = held; });
     this.addHoldButton(GAME_WIDTH - 48, y, '^', (held) => { touch.jump = held; });
-    this.addHoldButton(GAME_WIDTH - 130, y, '*', (held) => {
+    this.addHoldButton(GAME_WIDTH - 130, y, 'WUF', (held) => {
       if (held) this.gameScene().events.emit('input:action');
+    });
+    this.addHoldButton(GAME_WIDTH - 90, y - 76, '?', (held) => {
+      if (held) this.gameScene().events.emit('input:sniff');
     });
   }
 

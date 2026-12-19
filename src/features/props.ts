@@ -16,9 +16,9 @@ function listen(scene: GameScene, event: string, listener: (...args: never[]) =>
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(event, listener));
 }
 
-// An awning that throws the chicken up when it lands or steps on it. It is not
-// solid, so the chicken never stands on it and its own jump cannot replace the throw.
-// Any part of the chicken touching it counts, as in tools/check-levels.mjs.
+// An awning that throws the mads up when it lands or steps on it. It is not
+// solid, so the mads never stands on it and its own jump cannot replace the throw.
+// Any part of the mads touching it counts, as in tools/check-levels.mjs.
 function addBounce(scene: GameScene, object: TiledObject) {
   const x = object.x ?? 0;
   const feetY = object.y ?? 0;
@@ -35,9 +35,9 @@ function addBounce(scene: GameScene, object: TiledObject) {
     releaseAt = scene.time.now + BOUNCE.squashMs;
   };
 
-  scene.physics.add.overlap(scene.chicken, awning, () => {
-    if (scene.chicken.body.velocity.y < 0) return;
-    scene.chicken.launch(power);
+  scene.physics.add.overlap(scene.mads, awning, () => {
+    if (scene.mads.body.velocity.y < 0) return;
+    scene.mads.launch(power);
     squash();
     playSound(scene, 'sfx-bounce');
   });
@@ -47,14 +47,14 @@ function addBounce(scene: GameScene, object: TiledObject) {
       rest();
     }
   });
-  listen(scene, 'chicken:respawned', () => {
+  listen(scene, 'mads:respawned', () => {
     releaseAt = 0;
     rest();
   });
 }
 
 // A platform that travels dx, dy and back over periodMs, easing at each end. It
-// carries the chicken, which can jump up through it and stand on it.
+// carries the mads, which can jump up through it and stand on it.
 function addMovingPlatform(scene: GameScene, object: TiledObject) {
   const width = object.width || PLATFORM.width;
   const height = object.height || PLATFORM.height;
@@ -68,14 +68,14 @@ function addMovingPlatform(scene: GameScene, object: TiledObject) {
   const platform = scene.physics.add.image(startX, startY, key).setDisplaySize(width, height);
   const body = platform.body as Phaser.Physics.Arcade.Body;
   body.setAllowGravity(false).setImmovable(true);
-  // Stood on from above only. Friction carries the chicken along sideways.
+  // Stood on from above only. Friction carries the mads along sideways.
   body.checkCollision.down = false;
   body.checkCollision.left = false;
   body.checkCollision.right = false;
   body.friction.set(1, 0);
   // Standing on it counts as standing on the ground, even while it rises.
-  scene.physics.add.collider(scene.chicken, platform, () => {
-    if (scene.chicken.body.touching.down) scene.chicken.endJump();
+  scene.physics.add.collider(scene.mads, platform, () => {
+    if (scene.mads.body.touching.down) scene.mads.endJump();
   });
 
   let startedAt = scene.time.now;
@@ -91,7 +91,7 @@ function addMovingPlatform(scene: GameScene, object: TiledObject) {
     const target = positionAt(scene.time.now + stepMs);
     body.setVelocity(((target.x - platform.x) * 1000) / stepMs, ((target.y - platform.y) * 1000) / stepMs);
   });
-  listen(scene, 'chicken:respawned', () => {
+  listen(scene, 'mads:respawned', () => {
     startedAt = scene.time.now;
     body.reset(startX, startY);
   });

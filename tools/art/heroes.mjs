@@ -1,7 +1,7 @@
-// The chicken and the butcher, built from body-part grids so each frame stays on model.
+// The mads and the butcher, built from body-part grids so each frame stays on model.
 import { Canvas, PALETTE } from './lib.mjs';
 
-// ---------------------------------------------------------------- chicken 28x28
+// ---------------------------------------------------------------- mads 28x28
 const HEN = [
   '................R..R........',
   '...............RRRRRR.......',
@@ -103,7 +103,7 @@ const LEGS = {
   ],
 };
 
-// Eye drawn over the head for the moments the chicken looks alarmed.
+// Eye drawn over the head for the moments the mads looks alarmed.
 const WIDE_EYE = ['WKKKW', 'KKWKK', 'KKKKK', 'KKKKK', 'WKKKW'];
 
 function hen({ legs, wing, wingX = 9, wingY = 11, bob = 0, wideEye = false }) {
@@ -115,7 +115,7 @@ function hen({ legs, wing, wingX = 9, wingY = 11, bob = 0, wideEye = false }) {
   return frame.outline();
 }
 
-export const chickenFrames = [
+export const madsFrames = [
   hen({ legs: 'stand', wing: WING_DOWN }), // 0 idle
   hen({ legs: 'run1', wing: WING_MID, wingX: 8, wingY: 12, bob: 1 }), // 1-4 run
   hen({ legs: 'run2', wing: WING_DOWN, wingX: 8, wingY: 11, bob: 0 }),

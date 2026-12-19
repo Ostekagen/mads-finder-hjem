@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { ensureTexture } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
-import { crowStunMs } from '../../upgrades';
 import { clearCleavers, throwCleaver } from './cleavers';
 import { isSolidTile, levelOver, listen, perRun, showDizzy, showThrow, surfaceBelow } from './shared';
 
@@ -50,11 +49,11 @@ class ButcherChase {
     this.butcher.disableBody(true, true);
 
     scene.physics.add.collider(this.butcher, scene.ground, undefined, () => scene.time.now >= this.phasingUntil);
-    scene.physics.add.overlap(scene.chicken, this.butcher, () => this.caught());
+    scene.physics.add.overlap(scene.mads, this.butcher, () => this.caught());
 
     listen(scene, Phaser.Scenes.Events.UPDATE, (time: number) => this.update(time));
-    listen(scene, 'chicken:crow', () => this.stun());
-    listen(scene, 'chicken:respawned', () => this.onRespawned());
+    listen(scene, 'mads:fart', () => this.stun());
+    listen(scene, 'mads:respawned', () => this.onRespawned());
   }
 
   addStart(start: Rectangle, speed = ENEMIES.butcher.speed) {
@@ -68,17 +67,17 @@ class ButcherChase {
   private update(time: number) {
     if (levelOver(this.scene)) return;
     if (this.active) {
-      if (this.chickenIn(this.ends)) this.giveUp(this.active);
+      if (this.madsIn(this.ends)) this.giveUp(this.active);
       else this.run(time, this.active);
       return;
     }
-    const entered = this.chases.find((chase) => !chase.finished && this.chickenIn([chase.start]));
+    const entered = this.chases.find((chase) => !chase.finished && this.madsIn([chase.start]));
     const resumed = this.resuming && time >= this.resumeAt ? this.resuming : null;
     if (entered ?? resumed) this.begin(time, (entered ?? resumed) as Chase);
   }
 
-  private chickenIn(rectangles: Rectangle[]) {
-    const { x, y } = this.scene.chicken;
+  private madsIn(rectangles: Rectangle[]) {
+    const { x, y } = this.scene.mads;
     return rectangles.some((rectangle) => rectangle.contains(x, y));
   }
 
@@ -90,7 +89,7 @@ class ButcherChase {
     this.entering = true;
     this.nextThrowAt = time + firstThrowMs;
     this.stuckCheckAt = time + stuckCheckMs;
-    this.butcher.enableBody(true, this.leashX(), this.scene.chicken.y, true, true);
+    this.butcher.enableBody(true, this.leashX(), this.scene.mads.y, true, true);
     this.stuckCheckX = this.butcher.x;
     this.leash(time);
   }
@@ -107,7 +106,7 @@ class ButcherChase {
   }
 
   private run(time: number, chase: Chase) {
-    const { chicken } = this.scene;
+    const { mads } = this.scene;
     const { butcher } = this;
     const { entranceGapX, entranceSpeed, pitLeapSpeed, jumpCooldownMs } = ENEMIES.butcher;
     this.updatePhasing(time);
@@ -122,7 +121,7 @@ class ButcherChase {
     }
     if (this.isBehindLeash()) this.leash(time);
 
-    const gap = chicken.x - butcher.x;
+    const gap = mads.x - butcher.x;
     if (Math.abs(gap) < entranceGapX) this.entering = false;
     const speed = this.entering ? entranceSpeed : chase.speed;
     const heading = Math.sign(gap) || this.direction;
@@ -134,7 +133,7 @@ class ButcherChase {
       this.nextJumpAt = time + jumpCooldownMs;
     }
     this.checkStuck(time, gap);
-    this.throwAtChicken(time, gap);
+    this.throwAtMads(time, gap);
   }
 
   private shouldJump(heading: number, gap: number) {
@@ -143,8 +142,8 @@ class ButcherChase {
     const wall = heading < 0 ? body.blocked.left : body.blocked.right;
     const obstacle = isSolidTile(scene, aheadX, body.bottom - 8);
     const ledge = surfaceBelow(scene, aheadX, body.bottom + 1) === null;
-    const chickenAbove = scene.chicken.y < body.top && Math.abs(gap) < 120;
-    return wall || obstacle || ledge || chickenAbove;
+    const madsAbove = scene.mads.y < body.top && Math.abs(gap) < 120;
+    return wall || obstacle || ledge || madsAbove;
   }
 
   // If jumping does not get him past something, he phases up through it.
@@ -177,22 +176,22 @@ class ButcherChase {
     return isSolidTile(this.scene, right - inset, bottom - inset);
   }
 
-  private throwAtChicken(time: number, gap: number) {
-    const { chicken } = this.scene;
+  private throwAtMads(time: number, gap: number) {
+    const { mads } = this.scene;
     const { butcher } = this;
     const { throwRangeX, throwEveryMs, throwFlightMs, throwLead } = ENEMIES.butcher;
     if (time < this.nextThrowAt || Math.abs(gap) > throwRangeX) return;
     this.nextThrowAt = time + throwEveryMs;
-    const lead = (chicken.body.velocity.x * throwFlightMs * throwLead) / 1000;
-    throwCleaver(this.scene, butcher.x, butcher.y - 16, chicken.x + lead, chicken.y, throwFlightMs);
+    const lead = (mads.body.velocity.x * throwFlightMs * throwLead) / 1000;
+    throwCleaver(this.scene, butcher.x, butcher.y - 16, mads.x + lead, mads.y, throwFlightMs);
     showThrow(butcher, 'butcher-run');
   }
 
-  // The nearest he may be kept, just out of sight behind the chicken.
+  // The nearest he may be kept, just out of sight behind the mads.
   private leashX() {
     const { worldView } = this.scene.cameras.main;
     const { leashGapX, leashScreenMargin } = ENEMIES.butcher;
-    const { x } = this.scene.chicken;
+    const { x } = this.scene.mads;
     return this.direction > 0
       ? Math.min(worldView.left - leashScreenMargin, x - leashGapX)
       : Math.max(worldView.right + leashScreenMargin, x + leashGapX);
@@ -204,11 +203,11 @@ class ButcherChase {
 
   private leash(time: number) {
     const x = this.leashX();
-    const surface = surfaceBelow(this.scene, x, this.scene.chicken.y - 96);
+    const surface = surfaceBelow(this.scene, x, this.scene.mads.y - 96);
     this.butcher.setX(x);
     if (surface === null) {
       this.phasingUntil = time + 100;
-      this.butcher.setY(this.scene.chicken.y);
+      this.butcher.setY(this.scene.mads.y);
     } else if (this.body.blocked.down) {
       this.butcher.setY(surface - FEET_BELOW_CENTRE);
     }
@@ -216,14 +215,14 @@ class ButcherChase {
 
   private stun() {
     if (!this.active) return;
-    this.stunnedUntil = this.scene.time.now + crowStunMs();
+    this.stunnedUntil = this.scene.time.now + ENEMIES.stunMs;
     this.stopDizzy?.();
-    this.stopDizzy = showDizzy(this.scene, this.butcher, crowStunMs());
+    this.stopDizzy = showDizzy(this.scene, this.butcher, ENEMIES.stunMs);
   }
 
   private caught() {
     const { scene } = this;
-    if (this.active && scene.time.now >= this.stunnedUntil && !levelOver(scene)) scene.catchChicken();
+    if (this.active && scene.time.now >= this.stunnedUntil && !levelOver(scene)) scene.catchMads();
   }
 
   private onRespawned() {
@@ -233,14 +232,14 @@ class ButcherChase {
     this.butcher.setPosition(chase.start.left, chase.start.bottom - FEET_BELOW_CENTRE);
     clearCleavers(this.scene);
     // Past the start already, so a checkpoint inside the chase does not skip it.
-    if (this.isChickenInsideChase(chase)) {
+    if (this.isMadsInsideChase(chase)) {
       this.resuming = chase;
       this.resumeAt = this.scene.time.now + ENEMIES.butcher.resumeChaseMs;
     }
   }
 
-  private isChickenInsideChase(chase: Chase) {
-    const { x } = this.scene.chicken;
+  private isMadsInsideChase(chase: Chase) {
+    const { x } = this.scene.mads;
     const direction = this.directionOf(chase);
     const end = this.nearestEnd(chase);
     return (x - chase.start.centerX) * direction > 0 && (!end || (end.centerX - x) * direction > 0);
@@ -268,7 +267,7 @@ class ButcherChase {
 
     const edge = direction > 0 ? worldView.left : worldView.right;
     const x = (butcher.x - edge) * direction < 0 ? edge : butcher.x;
-    const surface = surfaceBelow(scene, x, scene.chicken.y - 96) ?? butcher.y + FEET_BELOW_CENTRE;
+    const surface = surfaceBelow(scene, x, scene.mads.y - 96) ?? butcher.y + FEET_BELOW_CENTRE;
     butcher.setPosition(x, surface - FEET_BELOW_CENTRE).setFlipX(direction < 0);
     butcher.disableBody();
 

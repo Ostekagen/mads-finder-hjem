@@ -27,7 +27,7 @@ export function perRun<T>(create: (scene: GameScene) => T) {
   };
 }
 
-// Nothing should hurt the chicken once the level is won.
+// Nothing should hurt the mads once the level is won.
 export function levelOver(scene: GameScene) {
   return scene.isFinished;
 }
@@ -61,9 +61,9 @@ export function surfaceBelow(scene: GameScene, x: number, fromY: number) {
   return null;
 }
 
-// A chicken falling onto the top part of a target lands on it.
+// A mads falling onto the top part of a target lands on it.
 export function isLanding(scene: GameScene, target: Phaser.Physics.Arcade.Body) {
-  const { body } = scene.chicken;
+  const { body } = scene.mads;
   const reach = Math.max(target.height * ENEMIES.stompReach, ENEMIES.stompReachMinPx);
   return body.velocity.y > 0 && body.bottom <= target.top + reach;
 }
