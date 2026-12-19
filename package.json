@@ -1,0 +1,20 @@
+{
+  "name": "chicken-run-away",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "make:test-level": "node tools/make-test-level.mjs",
+    "check:levels": "node tools/check-levels.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.4.5"
+  }
+}
