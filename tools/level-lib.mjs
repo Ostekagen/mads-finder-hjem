@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const SIZE = 32;
 const [TOP, FILL, ONE_WAY, HAZARD] = [1, 2, 3, 4];
 // Decoration tiles (5-8) scattered on the ground. Only tiles that don't look solid.
-const DECORATION = { rema: [], soe: [], legeplads: [], hjem: [] };
+const DECORATION = { rema: [7, 8], soe: [5, 6, 7], legeplads: [7, 8], hjem: [] };
 const PLATFORM_HEIGHT = 16;
 
 function propertyType(value) {

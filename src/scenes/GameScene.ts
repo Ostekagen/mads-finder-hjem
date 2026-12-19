@@ -9,6 +9,7 @@ import { touch } from '../touch';
 import '../features';
 
 const FALL_MARGIN = 64;
+const CAMERA_LIFT = 60;
 const COMPLETE_DELAY_MS = 700;
 // In a moving level, a mads past this share of the screen pulls it along faster,
 // and after being caught the screen starts with the mads this far from its left edge.
@@ -107,6 +108,8 @@ export class GameScene extends Phaser.Scene {
     } else {
       camera.startFollow(this.mads, true, 0.15, 0.15);
       camera.setDeadzone(60, 60);
+      // Mads sits below the middle of the screen, so more of the level above him shows.
+      camera.setFollowOffset(0, CAMERA_LIFT);
     }
 
     const K = Phaser.Input.Keyboard.KeyCodes;
