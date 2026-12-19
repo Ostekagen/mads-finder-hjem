@@ -1,14 +1,13 @@
 // Writes every sprite, tileset and backdrop into public/assets, plus a contact sheet for
 // review at docs/art-contact-sheet.png. Run with: node tools/art/build-art.mjs
+// Keys, sizes and frame orders are fixed in docs/CONTRACTS.md.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as backdrops from './backdrops.mjs';
-import { catFrames, crabFrames, dogFrames, foxFrames, gooseFrames, pigeonFrames, ratFrames, vanFrames, workerFrames } from './enemies.mjs';
-import { butcherFrames, madsFrames, scooterButcherFrames } from './heroes.mjs';
-import {
-  bounceFrames, checkpointFrames, cleaver, corn, crate, egg, goal, goldenEgg, hats, movingPlatform, powerups, sausage, shopIcons,
-} from './items.mjs';
-import { Canvas, PALETTE, hstrip, writeOutput } from './lib.mjs';
+import { andFrames, ansatFrames, kaosKatFrames, maageFrames, svaneFrames, vognFrames } from './enemies.mjs';
+import { farFrames, frederikFrames, madsFrames, morFrames, williamFrames } from './heroes.mjs';
+import * as items from './items.mjs';
+import { Canvas, PALETTE, hstrip, text, writeOutput } from './lib.mjs';
 import * as tilesets from './tilesets.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -16,46 +15,43 @@ const ASSETS = join(ROOT, 'public', 'assets');
 
 const sheets = {
   mads: madsFrames,
-  butcher: butcherFrames,
-  worker: workerFrames,
-  rat: ratFrames,
-  dog: dogFrames,
-  fox: foxFrames,
-  goose: gooseFrames,
-  van: vanFrames,
-  checkpoint: checkpointFrames,
-  // Update 1
-  pigeon: pigeonFrames,
-  cat: catFrames,
-  crab: crabFrames,
-  'scooter-butcher': scooterButcherFrames,
-  bounce: bounceFrames,
+  'kaos-kat': kaosKatFrames,
+  ansat: ansatFrames,
+  vogn: vognFrames,
+  svane: svaneFrames,
+  maage: maageFrames,
+  and: andFrames,
+  william: williamFrames,
+  frederik: frederikFrames,
+  mor: morFrames,
+  far: farFrames,
+  checkpoint: items.checkpointFrames,
+  bounce: items.bounceFrames,
 };
-
-const THEMES = ['slaughterhouse', 'farm', 'road', 'market', 'rooftops', 'harbour'];
 
 const images = {
-  cleaver,
-  egg,
-  corn,
-  'golden-egg': goldenEgg,
-  goal,
-  ...Object.fromEntries(Object.entries(powerups).map(([kind, image]) => [`powerup-${kind}`, image])),
+  kiks: items.kiks,
+  gave: items.gave,
+  goal: items.goal,
+  garnnoegle: items.garnnoegle,
+  bark: items.bark,
+  'snuse-pil': items.snusePil,
+  'powerup-lagkage': items.powerupLagkage,
+  'powerup-boenner': items.powerupBoenner,
+  'moving-platform': items.movingPlatform,
+  'flag-guirlande': items.flagGuirlande,
+  dannebrog: items.dannebrogPole,
+  ballon: items.ballon,
+  'lagkage-stor': items.lagkageStor,
+  bil: items.bil,
 };
 
-// Update 1 images, kept apart so the original contact sheet stays as it was.
-const newImages = {
-  sausage,
-  crate,
-  'moving-platform': movingPlatform,
-  ...Object.fromEntries(Object.entries(hats).map(([id, image]) => [`hat-${id}`, image])),
-  ...Object.fromEntries(Object.entries(shopIcons).map(([id, image]) => [`shop-${id}`, image])),
-};
+const THEMES = ['rema', 'soe', 'legeplads', 'hjem'];
 
 for (const [key, frames] of Object.entries(sheets)) {
   writeOutput(join(ASSETS, 'sprites', `${key}.png`), hstrip(frames).toPng());
 }
-for (const [key, image] of Object.entries({ ...images, ...newImages })) {
+for (const [key, image] of Object.entries(images)) {
   writeOutput(join(ASSETS, 'sprites', `${key}.png`), image.toPng());
 }
 for (const theme of THEMES) {
@@ -65,165 +61,113 @@ for (const theme of THEMES) {
 
 // ---------------------------------------------------------------- contact sheet
 const SCALE = 4;
-const ORIGINAL_SHEETS = ['mads', 'butcher', 'worker', 'rat', 'dog', 'fox', 'goose', 'van', 'checkpoint'];
 
-function originalRows() {
-  const rows = [];
-  const add = (label, canvases, drawScale = SCALE) => rows.push({ label, canvases, drawScale });
-  for (const key of ORIGINAL_SHEETS) add(`${key} ${sheets[key].length} frames`, sheets[key]);
-  add('items', Object.values(images).filter((image) => image.width <= 20));
-  add('power-ups', Object.values(powerups));
-  add('goal golden-egg', [goal, goldenEgg]);
-  for (const theme of ['slaughterhouse', 'farm', 'road']) add(`tiles-${theme}`, [tilesets[theme]], 3);
-  add('backdrops', [backdrops.slaughterhouse, backdrops.farm], 1);
-  add('', [backdrops.road, levelMockup()], 1);
-  return rows;
+function rows() {
+  const list = [];
+  const add = (label, canvases, drawScale = SCALE) => list.push({ label, canvases, drawScale });
+  for (const [key, frames] of Object.entries(sheets)) add(`${key} - ${frames.length} frames`, frames);
+  add('kiks gave garnnoegle bark snuse-pil ballon', [images.kiks, images.gave, images.garnnoegle, images.bark, images['snuse-pil'], images.ballon]);
+  add('powerup-lagkage powerup-boenner goal dannebrog lagkage-stor', [
+    images['powerup-lagkage'], images['powerup-boenner'], images.goal, images.dannebrog, images['lagkage-stor'],
+  ]);
+  add('moving-platform flag-guirlande bil', [images['moving-platform'], images['flag-guirlande'], images.bil]);
+  for (const theme of THEMES) add(`tiles-${theme}`, [tilesets[theme]], 3);
+  add('bg-rema bg-soe', [mockup('rema'), mockup('soe')], 1);
+  add('bg-legeplads bg-hjem', [mockup('legeplads'), ending()], 1);
+  return list;
 }
 
-function update1Rows() {
-  const rows = [];
-  const add = (label, canvases, drawScale = SCALE) => rows.push({ label, canvases, drawScale });
-  for (const key of ['pigeon', 'cat', 'crab', 'scooter-butcher', 'bounce']) add(`${key} ${sheets[key].length} frames`, sheets[key]);
-  add('sausage', [sausage]);
-  add('crate', [crate]);
-  add('moving-platform', [movingPlatform]);
-  add('hats', Object.values(hats));
-  add('hats on the mads', Object.values(hats).flatMap((image) => [hatOnMads(image, 0), hatOnMads(image, 1), hatOnMads(image, 6)]));
-  add('shop icons', Object.values(shopIcons));
-  for (const theme of ['market', 'rooftops', 'harbour']) add(`tiles-${theme}`, [tilesets[theme]], 4);
-  add('backdrops', [backdrops.market, backdrops.rooftops], 1);
-  add('', [backdrops.harbour, worldTwoMockup('market')], 1);
-  add('', [worldTwoMockup('rooftops'), worldTwoMockup('harbour')], 1);
-  return rows;
+function tileAt(frame, theme, index, x, y) {
+  frame.blit(tilesets[theme].crop(index * 32, 0, 32, 32), x, y);
 }
 
-// A mads frame wearing a hat, placed by the rule in items.mjs.
-function hatOnMads(hatImage, frameIndex) {
-  const frame = new Canvas(28, 34);
-  const bob = [0, 1, 0, 1, 0, 1, 1][frameIndex];
-  frame.blit(madsFrames[frameIndex], 0, 6);
-  frame.blit(hatImage, 19 - 10, 6 + 6 + bob - 14);
+// Shows how a tileset, its backdrop and the sprites sit together, without needing the game.
+function mockup(theme) {
+  const frame = new Canvas(640, 360).blit(backdrops[theme]);
+  for (let x = 0; x < 640; x += 32) {
+    if (x === 384) {
+      tileAt(frame, theme, 3, x, 296);
+    } else {
+      tileAt(frame, theme, 0, x, 296);
+    }
+    tileAt(frame, theme, 1, x, 328);
+  }
+  for (let x = 160; x < 288; x += 32) tileAt(frame, theme, 2, x, 200);
+  for (let i = 4; i < 8; i++) tileAt(frame, theme, i, 16 + (i - 4) * 40 + (i > 5 ? 400 : 0), 264);
+  frame.blit(madsFrames[1], 200, 268);
+  frame.blit(images.kiks, 212, 176);
+  frame.blit(items.checkpointFrames[1], 120, 248);
+  frame.blit(images['flag-guirlande'], 256, 120);
+  if (theme === 'rema') {
+    frame.blit(ansatFrames[0], 290, 256);
+    frame.blit(vognFrames[0], 520, 264);
+    frame.blit(kaosKatFrames[0], 60, 264);
+    frame.blit(images['powerup-lagkage'], 230, 160);
+  } else if (theme === 'soe') {
+    frame.blit(svaneFrames[0], 290, 264);
+    frame.blit(maageFrames[0], 440, 120);
+    frame.blit(andFrames[0], 520, 276);
+    frame.blit(williamFrames[3], 250, 152);
+    frame.blit(images['moving-platform'], 420, 200);
+  } else {
+    frame.blit(kaosKatFrames[4], 300, 264);
+    frame.blit(frederikFrames[1], 440, 256);
+    frame.blit(items.bounceFrames[0], 520, 280);
+    frame.blit(images.garnnoegle, 280, 250);
+  }
   return frame;
 }
 
-function contactSheet(rows) {
-  const margin = 12;
-  const width = 1500;
+// The ending as the victory scene might show it.
+function ending() {
+  const frame = new Canvas(640, 360).blit(backdrops.hjem);
+  const feet = 330;
+  frame.blit(morFrames[1], 120, feet - 48);
+  frame.blit(farFrames[1], 150, feet - 52);
+  frame.blit(williamFrames[2], 180, feet - 48);
+  frame.blit(frederikFrames[2], 206, feet - 40);
+  frame.blit(images['lagkage-stor'], 240, feet - 40);
+  frame.blit(madsFrames[7], 300, feet - 28);
+  frame.blit(images.dannebrog, 340, feet - 48);
+  return frame;
+}
 
+function contactSheet(list) {
+  const margin = 12;
+  const width = 1320;
   let height = margin;
-  for (const row of rows) {
-    const rowWidth = row.canvases.reduce((sum, c) => sum + (c.width + 3) * row.drawScale, 0);
-    row.lines = Math.ceil(rowWidth / (width - margin * 2));
-    height += 14 + row.lines * (row.canvases[0].height + 3) * row.drawScale;
+  for (const row of list) {
+    let x = margin;
+    let lines = 1;
+    for (const canvas of row.canvases) {
+      if (x + canvas.width * row.drawScale > width - margin) {
+        x = margin;
+        lines++;
+      }
+      x += (canvas.width + 3) * row.drawScale;
+    }
+    const tallest = Math.max(...row.canvases.map((c) => c.height));
+    row.step = (tallest + 3) * row.drawScale;
+    height += 16 + lines * row.step;
   }
 
   const sheet = new Canvas(width, height, 0x7fb8d8);
   let y = margin;
-  for (const row of rows) {
-    text(sheet, row.label, margin, y, 2);
-    y += 14;
+  for (const row of list) {
+    text(sheet, row.label, margin, y, 2, PALETTE.K);
+    y += 16;
     let x = margin;
-    const step = (row.canvases[0].height + 3) * row.drawScale;
     for (const canvas of row.canvases) {
       if (x + canvas.width * row.drawScale > width - margin) {
         x = margin;
-        y += step;
+        y += row.step;
       }
       sheet.blit(canvas, x, y, row.drawScale);
       x += (canvas.width + 3) * row.drawScale;
     }
-    y += step;
+    y += row.step;
   }
   return sheet;
 }
 
-// Shows how a tileset sits on its backdrop, without needing the game.
-function levelMockup() {
-  const frame = new Canvas(640, 360).blit(backdrops.farm);
-  const tileAt = (index, x, y) => {
-    const tile = new Canvas(32, 32);
-    for (let py = 0; py < 32; py++) {
-      for (let px = 0; px < 32; px++) tile.set(px, py, tilesets.farm.get(index * 32 + px, py));
-    }
-    frame.blit(tile, x, y);
-  };
-  for (let x = 0; x < 640; x += 32) {
-    tileAt(0, x, 296);
-    tileAt(1, x, 328);
-  }
-  for (let x = 160; x < 288; x += 32) tileAt(2, x, 200);
-  tileAt(3, 400, 264);
-  tileAt(4, 64, 264);
-  tileAt(5, 480, 264);
-  tileAt(6, 512, 264);
-  frame.blit(madsFrames[1], 200, 268);
-  frame.blit(butcherFrames[0], 96, 240);
-  frame.blit(corn, 208, 176);
-  return frame;
-}
-
-function worldTwoMockup(theme) {
-  const frame = new Canvas(640, 360).blit(backdrops[theme]);
-  const tileAt = (index, x, y) => {
-    const tile = new Canvas(32, 32);
-    for (let py = 0; py < 32; py++) {
-      for (let px = 0; px < 32; px++) tile.set(px, py, tilesets[theme].get(index * 32 + px, py));
-    }
-    frame.blit(tile, x, y);
-  };
-  for (let x = 0; x < 640; x += 32) {
-    if (x >= 352 && x < 416) {
-      tileAt(3, x, 296);
-      tileAt(1, x, 328);
-      continue;
-    }
-    tileAt(0, x, 296);
-    tileAt(1, x, 328);
-  }
-  for (let x = 160; x < 288; x += 32) tileAt(2, x, 200);
-  for (let i = 4; i < 8; i++) tileAt(i, 32 + (i - 4) * 32 + (i > 5 ? 448 : 0), 264);
-  frame.blit(madsFrames[1], 200, 268);
-  frame.blit(hats.straw, 200 + 9, 268 + 6 + 1 - 14);
-  frame.blit(corn, 208, 176);
-  if (theme === 'market') {
-    frame.blit(scooterButcherFrames[0], 60, 240);
-    frame.blit(bounceFrames[0], 300, 280);
-    frame.blit(crate, 448, 264);
-    frame.blit(catFrames[0], 400, 248);
-  } else if (theme === 'rooftops') {
-    frame.blit(pigeonFrames[0], 300, 150);
-    frame.blit(catFrames[2], 440, 272);
-    frame.blit(sausage, 140, 250);
-  } else {
-    frame.blit(movingPlatform, 300, 150);
-    frame.blit(crabFrames[0], 440, 276);
-    frame.blit(pigeonFrames[1], 120, 120);
-  }
-  return frame;
-}
-
-const FONT = {
-  a: '010101111101101', b: '110101110101110', c: '011100100100011', d: '110101101101110', e: '111100110100111',
-  f: '111100110100100', g: '011100101101011', h: '101101111101101', i: '111010010010111', j: '001001001101010',
-  k: '101101110101101', l: '100100100100111', m: '101111111101101', n: '110101101101101', o: '010101101101010',
-  p: '110101110100100', q: '010101101110011', r: '110101110101101', s: '011100010001110', t: '111010010010010',
-  u: '101101101101111', v: '101101101101010', w: '101101111111101', x: '101101010101101', y: '101101010010010',
-  z: '111001010100111', '-': '000000111000000', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111',
-  3: '110001110001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010',
-  8: '111101111101111', 9: '111101111001110',
-};
-
-function text(canvas, string, x, y, scale) {
-  for (const char of string) {
-    const glyph = FONT[char];
-    if (glyph) {
-      for (let i = 0; i < 15; i++) {
-        if (glyph[i] === '1') canvas.rect(x + (i % 3) * scale, y + Math.floor(i / 3) * scale, scale, scale, PALETTE.K);
-      }
-    }
-    x += 4 * scale;
-  }
-}
-
-writeOutput(join(ROOT, 'docs', 'art-contact-sheet.png'), contactSheet(originalRows()).toPng());
-writeOutput(join(ROOT, 'docs', 'art-contact-sheet-update-1.png'), contactSheet(update1Rows()).toPng());
+writeOutput(join(ROOT, 'docs', 'art-contact-sheet.png'), contactSheet(rows()).toPng());

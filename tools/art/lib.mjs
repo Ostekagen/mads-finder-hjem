@@ -18,7 +18,18 @@ export const PALETTE = {
   V: 0x8e5ad6, v: 0x5f3aa0, // purples
   X: 0xe9722a, x: 0xb84f1c, // fox orange
   Z: 0xffc933, z: 0xd9962a, Q: 0xfff0a0, // gold
+  B: 0xd5894a, b: 0xa45f2e, E: 0xeeb57a, // Mads' red-fawn coat
+  H: 0x3b2b2e, h: 0x5c4447, // Mads' black mask
+  I: 0x27386a, i: 0x19234a, // navy clothes
+  J: 0xf4d77e, j: 0xcfa94e, // blond hair
+  l: 0x75806a, // grey-green trousers
+  m: 0x2d2d36, // black coat
+  d: 0xc8102e, // Dannebrog red
 };
+
+// Dannebrog red and white, used for every flag.
+export const FLAG_RED = 0xc8102e;
+export const FLAG_WHITE = 0xffffff;
 
 const TRANSPARENT = -1;
 
@@ -56,6 +67,43 @@ export class Canvas {
       }
     }
     return this;
+  }
+
+  // Filled polygon by the even-odd rule, sampled at pixel centres.
+  poly(points, color) {
+    const ys = points.map(([, y]) => y);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.ceil(Math.max(...ys)); y++) {
+      const cy = y + 0.5;
+      const crossings = [];
+      for (let i = 0; i < points.length; i++) {
+        const [x0, y0] = points[i];
+        const [x1, y1] = points[(i + 1) % points.length];
+        if ((y0 <= cy && y1 > cy) || (y1 <= cy && y0 > cy)) crossings.push(x0 + ((cy - y0) / (y1 - y0)) * (x1 - x0));
+      }
+      crossings.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < crossings.length; i += 2) {
+        for (let x = Math.ceil(crossings[i] - 0.5); x <= Math.floor(crossings[i + 1] - 0.5); x++) this.set(x, y, color);
+      }
+    }
+    return this;
+  }
+
+  // A copy of one rectangle of this canvas.
+  crop(x, y, width, height) {
+    const out = new Canvas(width, height);
+    for (let py = 0; py < height; py++) {
+      for (let px = 0; px < width; px++) out.set(px, py, this.get(x + px, y + py));
+    }
+    return out;
+  }
+
+  // Mirrored left to right.
+  flipped() {
+    const out = new Canvas(this.width, this.height);
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) out.set(this.width - 1 - x, y, this.get(x, y));
+    }
+    return out;
   }
 
   // Thick line between two points, as a row of discs.
@@ -183,4 +231,48 @@ export function seededRandom(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+// A 3x5 pixel font: uppercase looks, plus digits and the Danish letters.
+export const FONT = {
+  a: '010101111101101', b: '110101110101110', c: '011100100100011', d: '110101101101110', e: '111100110100111',
+  f: '111100110100100', g: '011100101101011', h: '101101111101101', i: '111010010010111', j: '001001001101010',
+  k: '101101110101101', l: '100100100100111', m: '101111111101101', n: '110101101101101', o: '010101101101010',
+  p: '110101110100100', q: '010101101110011', r: '110101110101101', s: '011100010001110', t: '111010010010010',
+  u: '101101101101111', v: '101101101101010', w: '101101111111101', x: '101101010101101', y: '101101010010010',
+  z: '111001010100111', 'æ': '011110111110111', 'ø': '011101111101110', 'å': '010000010101111',
+  '-': '000000111000000', '!': '010010010000010', '.': '000000000000010',
+  0: '111101101101111', 1: '010110010010111', 2: '110001010100111',
+  3: '110001110001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010',
+  8: '111101111101111', 9: '111101111001110',
+};
+
+// Writes text in the 3x5 font. Returns the width used.
+export function text(canvas, string, x, y, scale, color) {
+  const start = x;
+  for (const char of string.toLowerCase()) {
+    const glyph = FONT[char];
+    if (glyph) {
+      for (let i = 0; i < 15; i++) {
+        if (glyph[i] === '1') canvas.rect(x + (i % 3) * scale, y + Math.floor(i / 3) * scale, scale, scale, color);
+      }
+    }
+    x += 4 * scale;
+  }
+  return x - start - scale;
+}
+
+export function textWidth(string, scale) {
+  return string.length * 4 * scale - scale;
+}
+
+// A Dannebrog of any size: red with a white Nordic cross, the upright towards the hoist (left).
+export function dannebrog(canvas, x, y, width, height, { flip = false } = {}) {
+  canvas.rect(x, y, width, height, FLAG_RED);
+  const bar = Math.max(1, Math.round(height / 7));
+  const crossY = y + Math.floor((height - bar) / 2);
+  const crossX = flip ? x + width - Math.round(width * 0.36) - bar : x + Math.round(width * 0.36);
+  canvas.rect(x, crossY, width, bar, FLAG_WHITE);
+  canvas.rect(crossX, y, bar, height, FLAG_WHITE);
+  return canvas;
 }

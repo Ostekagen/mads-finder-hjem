@@ -1,385 +1,364 @@
-// 640x360 backdrops. Colours stay soft so the outlined sprites stand out in front of them.
-import { Canvas, seededRandom } from './lib.mjs';
+// 640x360 backdrops, one per level theme plus the ending at home. Colours stay soft so the
+// outlined sprites stand out, and every one carries a little birthday: flags, bunting, balloons.
+import { bil } from './items.mjs';
+import { Canvas, FLAG_RED, dannebrog, seededRandom, text, textWidth } from './lib.mjs';
 
 const WIDTH = 640;
 const HEIGHT = 360;
 
+// ---------------------------------------------------------------- shared helpers
 // Sky in flat bands with a dithered row between them, the classic 16-bit look.
-function bandedSky(frame, colors, bandHeight) {
-  for (let y = 0; y < HEIGHT; y++) {
+function bandedSky(frame, colors, bandHeight, bottom = HEIGHT) {
+  for (let y = 0; y < bottom; y++) {
     const band = Math.min(Math.floor(y / bandHeight), colors.length - 1);
     const next = Math.min(band + 1, colors.length - 1);
     const nearEdge = y % bandHeight >= bandHeight - 4;
-    for (let x = 0; x < WIDTH; x++) {
-      frame.set(x, y, nearEdge && (x + y) % 2 === 0 ? colors[next] : colors[band]);
-    }
+    for (let x = 0; x < WIDTH; x++) frame.set(x, y, nearEdge && (x + y) % 2 === 0 ? colors[next] : colors[band]);
   }
 }
 
 function circle(frame, cx, cy, radius, color) {
-  for (let y = -radius; y <= radius; y++) {
-    for (let x = -radius; x <= radius; x++) {
-      if (x * x + y * y <= radius * radius) frame.set(cx + x, cy + y, color);
-    }
-  }
+  frame.ellipse(cx, cy, radius, radius, color);
 }
 
-// Fills everything below a rolling line. Waves repeat cleanly across the screen.
-function hills(frame, base, height, wave, color, top) {
-  for (let x = 0; x < WIDTH; x++) {
-    const phase = (x / WIDTH) * Math.PI * 2;
-    const y = Math.round(base + Math.sin(phase * wave + height) * height + Math.sin(phase * wave * 2.5) * height * 0.3);
-    frame.rect(x, y, 1, HEIGHT - y, color);
-    frame.rect(x, y, 1, 2, top);
-  }
+// A puffy cloud: lumps on a flat base, with a shadow underneath.
+function cloud(frame, x, y, size, color = 0xffffff, shade = 0xdcebf5) {
+  const lumps = [[0, 0, 1], [1.1, -0.5, 1.3], [2.3, -0.1, 1.1], [3.3, 0.2, 0.8]];
+  for (const [dx, dy, r] of lumps) circle(frame, x + dx * size, y + dy * size + 3, r * size, shade);
+  for (const [dx, dy, r] of lumps) circle(frame, x + dx * size, y + dy * size, r * size, color);
+  frame.rect(Math.round(x - size * 0.6), Math.round(y + size * 0.6), Math.round(size * 4.4), Math.round(size * 0.5) + 2, shade);
 }
 
-function barn(frame, x, y) {
-  const wall = 0xd9786a;
-  const dark = 0xbb6258;
-  frame.rect(x, y, 70, 46, wall);
-  for (let plank = 0; plank < 70; plank += 7) frame.rect(x + plank, y, 1, 46, dark);
-  for (let row = 0; row < 22; row++) {
-    frame.rect(x - 4 + row * 2, y - row, 78 - row * 4, 1, row < 2 ? 0x7f8aa0 : 0x98a3b8);
-  }
-  frame.rect(x + 25, y + 18, 20, 28, 0xf4e6d4);
-  frame.rect(x + 27, y + 20, 16, 26, dark);
-  frame.rect(x + 28, y - 12, 14, 9, 0xf4e6d4);
-  frame.rect(x + 29, y - 11, 12, 7, 0x6c5a68);
-  // Silo.
-  frame.rect(x + 74, y - 22, 22, 68, 0xcfd6e2);
-  frame.rect(x + 74, y - 22, 5, 68, 0xe4e9f1);
-  frame.rect(x + 91, y - 22, 5, 68, 0xb4bdcc);
-  circle(frame, x + 85, y - 22, 11, 0xa3adc0);
-  frame.rect(x + 74, y - 22, 22, 12, 0xcfd6e2);
-  frame.rect(x + 74, y - 22, 5, 12, 0xe4e9f1);
-  frame.rect(x + 91, y - 22, 5, 12, 0xb4bdcc);
-}
-
-function windmill(frame, x, y) {
-  frame.rect(x - 2, y, 4, 60, 0xa3adc0);
-  for (let row = 0; row < 60; row += 10) frame.rect(x - 6 - row / 8, y + row, 12 + row / 4, 1, 0xa3adc0);
-  for (let t = 0; t < 22; t++) {
-    frame.rect(x + t, y - 1, 2, 3, 0xe9eef5);
-    frame.rect(x - t - 1, y - 1, 2, 3, 0xe9eef5);
-    frame.rect(x - 1, y + t, 3, 2, 0xe9eef5);
-    frame.rect(x - 1, y - t - 1, 3, 2, 0xe9eef5);
-  }
-  circle(frame, x, y, 3, 0x8b93a5);
-}
-
-export const farm = (() => {
-  const frame = new Canvas(WIDTH, HEIGHT);
-  bandedSky(frame, [0x7cc8f0, 0x8fd3f4, 0xa4dcf6, 0xb9e6f6, 0xcdeef5, 0xe2f5ee], 34);
-  circle(frame, 540, 62, 30, 0xfff4b8);
-  circle(frame, 540, 62, 24, 0xffe680);
-  const random = seededRandom(5);
-  for (const [x, y, size] of [[60, 60, 13], [230, 36, 9], [360, 86, 11], [470, 130, 7], [150, 124, 7]]) {
-    cloudSoft(frame, x, y, size);
-  }
-  hills(frame, 214, 14, 2, 0xa8dcae, 0xbfe8c0);
-  windmill(frame, 120, 150);
-  barn(frame, 400, 212);
-  hills(frame, 256, 9, 3, 0x93d08e, 0xaee0a4);
-  // Tufts on the near hill.
-  for (let i = 0; i < 70; i++) {
-    frame.rect(Math.floor(random() * WIDTH), 276 + Math.floor(random() * 80), 3, 1, 0x82c47e);
-  }
-  return frame;
-})();
-
-function cloudSoft(frame, x, y, size) {
-  const color = 0xffffff;
-  const shade = 0xdcefff;
-  const lumps = [[0, 0, 1], [1.1, -0.45, 1.3], [2.3, 0, 1.05], [3.2, 0.15, 0.75]];
-  for (const [dx, dy, r] of lumps) circle(frame, Math.round(x + dx * size), Math.round(y + dy * size + 2), Math.round(r * size), shade);
-  for (const [dx, dy, r] of lumps) circle(frame, Math.round(x + dx * size), Math.round(y + dy * size), Math.round(r * size), color);
-}
-
-export const road = (() => {
-  const frame = new Canvas(WIDTH, HEIGHT);
-  bandedSky(frame, [0x76b6e8, 0x8fc6ec, 0xb1d6ec, 0xd8e0d8, 0xf6e2bc, 0xfcd29a, 0xfcc088], 34);
-  circle(frame, 110, 196, 44, 0xffe6a8);
-  circle(frame, 110, 196, 36, 0xffd27a);
-  for (const [x, y, size] of [[300, 50, 11], [80, 40, 8], [500, 90, 10], [420, 24, 6]]) cloudSoft(frame, x, y, size);
-  // Mountains, with snow on the peaks: freedom is out there.
-  const peaks = [[60, 90], [190, 130], [320, 100], [470, 150], [600, 110]];
-  for (const [peak, height] of peaks) {
-    const top = 250 - height;
-    for (let row = 0; row < height + 20; row++) {
-      const half = Math.round(row * 1.15);
-      frame.rect(peak - half, top + row, half, 1, 0xa79fc7);
-      frame.rect(peak, top + row, half, 1, 0x938bb5);
-      if (row < 14 + (peak % 7)) frame.rect(peak - half, top + row, half * 2, 1, row % 2 ? 0xf6f2fb : 0xffffff);
-    }
-  }
-  hills(frame, 252, 8, 2, 0xa6c99e, 0xbedbae);
-  // Far treeline.
-  const random = seededRandom(9);
-  for (let x = 0; x < WIDTH; x += 14 + Math.floor(random() * 12)) {
-    const radius = 6 + Math.floor(random() * 7);
-    circle(frame, x, 256 + Math.floor(random() * 6), radius, 0x8db48e);
-  }
-  // Telegraph poles walking along the road, wires repeating across the screen.
-  for (let pole = 40; pole < WIDTH; pole += 160) {
-    frame.rect(pole, 170, 3, 106, 0x7a6a78);
-    frame.rect(pole - 12, 178, 27, 3, 0x7a6a78);
-    for (let wire = 0; wire < 160; wire++) {
-      const sag = Math.round(Math.sin((wire / 160) * Math.PI) * 10);
-      frame.set(pole - 10 + wire, 181 + sag, 0x6d6072);
-      frame.set(pole + 12 + wire, 181 + sag, 0x6d6072);
-    }
-  }
-  hills(frame, 276, 5, 3, 0x8fb88a, 0xa8cc9e);
-  return frame;
-})();
-
-// ===================================================== Update 1: World 2, the city
-
-function triangle(frame, cx, top, half, height, color) {
-  for (let row = 0; row < height; row++) {
-    const width = Math.round((row / height) * half);
-    frame.rect(cx - width, top + row, width * 2 + 1, 1, color);
-  }
-}
-
-// A striped awning seen from the front: sloped stripes and a scalloped hem.
-function stallAwning(frame, x, y, width, colors) {
-  const [stripe, plain, hem] = colors;
-  for (let px = 0; px < width; px++) {
-    const on = Math.floor(px / 10) % 2 === 0;
-    frame.rect(x + px, y, 1, 18, on ? stripe : plain);
-    const scallop = Math.round(Math.sin(((px % 10) / 10) * Math.PI) * 4);
-    frame.rect(x + px, y + 18, 1, scallop, on ? hem : plain);
-  }
-  frame.rect(x, y, width, 2, plain);
-}
-
-export const market = (() => {
-  const frame = new Canvas(WIDTH, HEIGHT);
-  bandedSky(frame, [0x84ccf2, 0x96d5f4, 0xaadef6, 0xbee7f6, 0xd2eff4], 34);
-  for (const [x, y, size] of [[70, 40, 10], [300, 24, 8], [500, 54, 11]]) cloudSoft(frame, x, y, size);
-  const random = seededRandom(31);
-  // Tall townhouses in soft pastel colours.
-  const walls = [0xf2cbc4, 0xf6e4b0, 0xcde9d3, 0xdcd3ee, 0xf6d6b8, 0xcbe0f0];
-  let x = -10;
-  let index = 0;
-  while (x < WIDTH) {
-    const width = 70 + Math.floor(random() * 30);
-    const top = 90 + Math.floor(random() * 50);
-    const wall = walls[index++ % walls.length];
-    frame.rect(x, top, width, HEIGHT - top, wall);
-    frame.rect(x, top, 3, HEIGHT - top, 0xffffff);
-    frame.rect(x + width - 3, top, 3, HEIGHT - top, 0xd8c8c0);
-    // Gabled or flat roof.
-    if (index % 2) triangle(frame, x + Math.floor(width / 2), top - 26, Math.floor(width / 2) + 2, 27, 0xcf9282);
-    else {
-      frame.rect(x - 2, top - 6, width + 4, 6, 0xcf9282);
-      frame.rect(x - 2, top - 6, width + 4, 2, 0xe0aa9c);
-    }
-    for (let wy = top + 14; wy < 230; wy += 34) {
-      for (let wx = x + 12; wx < x + width - 20; wx += 24) {
-        frame.rect(wx - 2, wy - 2, 16, 22, 0xffffff);
-        frame.rect(wx, wy, 12, 18, 0xa9d8ee);
-        frame.rect(wx, wy, 12, 4, 0xcdeaf6);
-        frame.rect(wx + 5, wy, 2, 18, 0xffffff);
-        frame.rect(wx - 2, wy + 20, 16, 2, 0xd0c4bc);
-      }
-    }
-    x += width + 2;
-  }
-  // Bunting strung across the street.
-  const flags = [0xf28a84, 0xffd86a, 0x8fd38a, 0x86b8f0, 0xc69ae8];
-  for (let start = 0; start < WIDTH; start += 160) {
-    for (let i = 0; i < 160; i++) {
-      const sag = Math.round(Math.sin((i / 160) * Math.PI) * 18);
-      frame.set(start + i, 150 + sag, 0x8a7a8a);
-      if (i % 14 === 4) triangle(frame, start + i + 3, 151 + sag, 4, 9, flags[(i / 14 + start / 160) % 5 | 0]);
-    }
-  }
-  // Market stalls along the street.
-  const awnings = [[0xf28a84, 0xfff6ee, 0xd86e68], [0x8fd38a, 0xfff6ee, 0x6fb86a], [0x86b8f0, 0xfff6ee, 0x6a9cd6], [0xffc86a, 0xfff6ee, 0xe0a84a]];
-  const produce = [0xf28a84, 0xffd86a, 0x9ad87a, 0xffa860, 0xc69ae8];
-  for (let i = 0; i < 5; i++) {
-    const sx = 10 + i * 130;
-    stallAwning(frame, sx, 214, 110, awnings[i % awnings.length]);
-    frame.rect(sx + 4, 236, 3, 60, 0xb89a80);
-    frame.rect(sx + 103, 236, 3, 60, 0xb89a80);
-    frame.rect(sx, 270, 110, 26, 0xd8b48a);
-    frame.rect(sx, 270, 110, 3, 0xe8caa4);
-    for (let p = 0; p < 9; p++) circle(frame, sx + 10 + p * 11, 266, 5, produce[(p + i) % produce.length]);
-  }
-  // Pale cobbled street.
-  frame.rect(0, 296, WIDTH, HEIGHT - 296, 0xd8ccbc);
-  for (let row = 0; row < 8; row++) {
-    for (let cx = (row % 2) * 8; cx < WIDTH; cx += 16) frame.rect(cx, 300 + row * 8, 12, 5, 0xe4dacc);
-  }
-  return frame;
-})();
-
-export const rooftops = (() => {
-  const frame = new Canvas(WIDTH, HEIGHT);
-  // Late afternoon, the sun going down: the chase is on.
-  bandedSky(frame, [0x8a9ad8, 0xa2a6dc, 0xbcaedc, 0xd8b4d4, 0xf0bcc0, 0xf8caa8, 0xfcd8a4], 30);
-  circle(frame, 470, 170, 40, 0xffe2b0);
-  circle(frame, 470, 170, 32, 0xffcf86);
-  for (const [x, y, size] of [[90, 50, 9], [300, 80, 7], [560, 40, 8]]) cloudSoft(frame, x, y, size);
-  const random = seededRandom(47);
-  const skyline = (base, minH, maxH, color, windows, seed) => {
-    const r = seededRandom(seed);
-    let x = -5;
-    while (x < WIDTH) {
-      const width = 24 + Math.floor(r() * 40);
-      const top = base - minH - Math.floor(r() * (maxH - minH));
-      frame.rect(x, top, width, HEIGHT - top, color);
-      const roll = r();
-      if (roll < 0.15) triangle(frame, x + Math.floor(width / 2), top - 30, 6, 30, color); // spire
-      else if (roll < 0.3) circle(frame, x + Math.floor(width / 2), top, Math.floor(width / 3), color); // dome
-      else if (roll < 0.5) frame.rect(x + 4, top - 10, 6, 10, color); // chimney stack
-      if (windows) {
-        for (let wy = top + 6; wy < HEIGHT; wy += 10) {
-          for (let wx = x + 4; wx < x + width - 5; wx += 8) {
-            if (r() < 0.35) frame.rect(wx, wy, 3, 4, windows);
-          }
-        }
-      }
-      x += width + Math.floor(r() * 6);
-    }
+// A string of little Dannebrog flags sagging between two points.
+function bunting(frame, x0, y0, x1, y1, sag, { spacing = 16, flagWidth = 9, flagHeight = 7, string = 0x6a5a50 } = {}) {
+  const yAt = (x) => {
+    const t = (x - x0) / (x1 - x0);
+    return y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag;
   };
-  skyline(250, 40, 120, 0xc3b2d6, null, 3);
-  skyline(270, 30, 90, 0xa797c4, 0xf6e0b4, 8);
-  // A clock tower standing above the rest.
-  frame.rect(300, 92, 40, 200, 0x8f80b0);
-  triangle(frame, 320, 50, 24, 44, 0x8f80b0);
-  circle(frame, 320, 116, 12, 0xfff0cc);
-  frame.rect(319, 106, 2, 10, 0x8f80b0);
-  frame.rect(320, 115, 7, 2, 0x8f80b0);
-  // Near rooftops: chimneys, a water tower and washing lines.
-  frame.rect(0, 286, WIDTH, HEIGHT - 286, 0x8a7aa8);
-  for (let x = 0; x < WIDTH; x += 8) frame.rect(x, 282 + ((x / 8) % 2) * 2, 8, 4, 0x8a7aa8);
-  for (let i = 0; i < 9; i++) {
-    const cx = 30 + i * 70 + Math.floor(random() * 20);
-    const h = 18 + Math.floor(random() * 22);
-    frame.rect(cx, 286 - h, 14, h, 0x8a7aa8);
-    frame.rect(cx - 2, 286 - h, 18, 4, 0x9a8ab6);
-    frame.rect(cx + 3, 280 - h, 3, 6, 0x9a8ab6);
-    frame.rect(cx + 8, 282 - h, 3, 4, 0x9a8ab6);
+  for (let x = x0; x <= x1; x++) frame.set(x, Math.round(yAt(x)), string);
+  for (let x = x0 + 6; x < x1 - flagWidth; x += spacing) dannebrog(frame, x, Math.round(yAt(x + flagWidth / 2)) + 1, flagWidth, flagHeight);
+}
+
+function balloon(frame, x, y, color, { string = 30, shine = 0xffffff } = {}) {
+  for (let i = 0; i < string; i++) frame.set(x + (Math.floor(i / 3) % 2), y + 9 + i, 0x6a6a72);
+  frame.ellipse(x, y, 6, 7.5, color);
+  frame.rect(x - 1, y + 7, 3, 2, color);
+  frame.rect(x - 3, y - 4, 2, 3, shine);
+}
+
+function flagpole(frame, x, groundY, height, flagWidth = 30) {
+  frame.rect(x, groundY - height, 2, height, 0xf4f4f4);
+  frame.rect(x + 1, groundY - height, 1, height, 0xc8c4d4);
+  circle(frame, x + 1, groundY - height - 1, 2, 0xffc933);
+  const flagHeight = Math.round(flagWidth * 0.7);
+  dannebrog(frame, x + 2, groundY - height + 1, flagWidth, flagHeight);
+  // A gentle wave: notch the top and bottom edges.
+  for (let i = 0; i < flagWidth; i++) {
+    if (Math.sin(i / 4) > 0.6) {
+      frame.set(x + 2 + i, groundY - height + 1, -1);
+      frame.set(x + 2 + i, groundY - height + flagHeight + 1, FLAG_RED);
+    }
   }
-  // Water tower.
-  frame.rect(520, 200, 50, 46, 0x8a7aa8);
-  triangle(frame, 545, 176, 30, 26, 0x8a7aa8);
-  for (const lx of [524, 562]) frame.rect(lx, 246, 4, 40, 0x8a7aa8);
-  for (let y = 206; y < 246; y += 10) frame.rect(520, y, 50, 1, 0x9a8ab6);
-  // A washing line with laundry.
-  const laundry = [0xf6d6e0, 0xd6e8f6, 0xfff2c8, 0xd6f0d6];
-  for (let i = 0; i < 180; i++) {
-    const sag = Math.round(Math.sin((i / 180) * Math.PI) * 12);
-    frame.set(100 + i, 244 + sag, 0x6e6090);
-    if (i % 30 === 10) frame.rect(100 + i, 245 + sag, 12, 14, laundry[(i / 30) % 4 | 0]);
+}
+
+// A white-trunked birch with a loose, airy crown.
+function birch(frame, x, groundY, height, seed, leaf = 0x7aa860, leafLight = 0x9cc47a) {
+  const random = seededRandom(seed);
+  frame.rect(x, groundY - height, 3, height, 0xeae6de);
+  for (let y = groundY - height; y < groundY; y += 5) frame.rect(x + (y % 2), y + Math.floor(random() * 3), 2, 1, 0x3a3a40);
+  for (let i = 0; i < 26; i++) {
+    const cy = groundY - height + random() * height * 0.75;
+    const spread = 6 + (cy - (groundY - height)) * 0.25;
+    const cx = x + 1 + (random() - 0.5) * spread * 2;
+    frame.ellipse(cx, cy, 4 + random() * 3, 3 + random() * 3, random() > 0.4 ? leaf : leafLight);
   }
+}
+
+// A low modern house: pale brick, dark flat or low-pitched roof, black windows.
+function lowHouse(frame, x, groundY, width, height, { wall = 0xd8d0c4, roof = 0x3a3d48, pitched = false } = {}) {
+  frame.rect(x, groundY - height, width, height, wall);
+  for (let y = groundY - height + 3; y < groundY; y += 4) frame.rect(x, y, width, 1, 0xc8bfb2);
+  if (pitched) {
+    frame.poly([[x - 4, groundY - height], [x + width * 0.3, groundY - height - 14], [x + width * 0.7, groundY - height - 14], [x + width + 4, groundY - height]], roof);
+  } else {
+    frame.rect(x - 3, groundY - height - 4, width + 6, 4, roof);
+  }
+  for (let wx = x + 8; wx < x + width - 14; wx += 26) frame.rect(wx, groundY - height + 8, 14, 10, 0x2f3440);
+}
+
+// ---------------------------------------------------------------- bg-rema
+// Inside the shop: a long back wall of shelves under the store's blue sign, with party bunting.
+export const rema = (() => {
+  const frame = new Canvas(WIDTH, HEIGHT, 0xeef1f5);
+  const random = seededRandom(101);
+  // Ceiling and strip lights.
+  frame.rect(0, 0, WIDTH, 26, 0xd2d8e2);
+  frame.rect(0, 26, WIDTH, 2, 0xb8c0cc);
+  for (let x = 30; x < WIDTH; x += 150) {
+    frame.rect(x, 10, 80, 6, 0xffffff);
+    frame.rect(x - 2, 16, 84, 2, 0xc4ccd8);
+  }
+  // The shop sign: a blue band with a red stripe and plain white letters.
+  frame.rect(0, 46, WIDTH, 50, 0x1f4ea8);
+  frame.rect(0, 46, WIDTH, 3, 0x4f7ad0);
+  frame.rect(0, 96, WIDTH, 8, 0xe0283f);
+  const signText = 'rema 1000';
+  const signScale = 6;
+  const signX = Math.round((WIDTH - textWidth(signText, signScale)) / 2);
+  text(frame, signText, signX + 3, 59, signScale, 0x14306a);
+  text(frame, signText, signX, 56, signScale, 0xffffff);
+  // Party bunting along the sign.
+  bunting(frame, 0, 32, 320, 34, 12, { spacing: 18 });
+  bunting(frame, 320, 34, 640, 32, 12, { spacing: 18 });
+
+  // Shelving units with soft, colourful products.
+  const productColors = [0xf2a0a0, 0xa0c8f2, 0xf2e0a0, 0xb0e0a8, 0xf2c4a0, 0xd8b8f0, 0xffffff, 0xf0a0c8];
+  for (let unit = 0; unit < 8; unit++) {
+    const ux = unit * 82 - 10;
+    frame.rect(ux, 120, 78, 190, 0xc8d2e0);
+    frame.rect(ux, 120, 78, 4, 0x1f4ea8);
+    frame.rect(ux, 120, 3, 190, 0xaab6c8);
+    frame.rect(ux + 75, 120, 3, 190, 0xaab6c8);
+    for (let shelf = 0; shelf < 4; shelf++) {
+      const sy = 130 + shelf * 44;
+      // Products standing on the shelf.
+      let px = ux + 5;
+      while (px < ux + 70) {
+        const width = 6 + Math.floor(random() * 8);
+        const height = 14 + Math.floor(random() * 18);
+        const color = productColors[Math.floor(random() * productColors.length)];
+        const fit = Math.min(width, ux + 73 - px);
+        frame.rect(px, sy + 34 - height, fit, height, color);
+        frame.rect(px, sy + 34 - height, fit, 2, 0xffffff);
+        frame.rect(px + 1, sy + 38 - height, Math.max(1, fit - 2), 2, 0x8f97a8);
+        px += width + 1;
+      }
+      frame.rect(ux + 3, sy + 34, 72, 4, 0xe4e9f1);
+      frame.rect(ux + 3, sy + 38, 72, 3, 0x1f4ea8);
+      for (let tag = ux + 8; tag < ux + 70; tag += 22) frame.rect(tag, sy + 38, 6, 3, 0xffd83d);
+    }
+  }
+  // Balloons tied to the shelf tops.
+  balloon(frame, 70, 108, 0xe8303f, { string: 14 });
+  balloon(frame, 84, 102, 0xffffff, { string: 20, shine: 0xdde4ee });
+  balloon(frame, 560, 106, 0xe8303f, { string: 16 });
+  balloon(frame, 574, 112, 0x4f7ad0, { string: 10 });
+  // Flags on top of two shelf units.
+  for (const x of [232, 396]) {
+    frame.rect(x, 96, 1, 24, 0x8d5a34);
+    dannebrog(frame, x + 1, 96, 14, 10);
+  }
+  // Floor.
+  frame.rect(0, 310, WIDTH, 50, 0xdfe4ec);
+  for (let x = -200; x < WIDTH + 200; x += 40) frame.line(x + 100, 310, x + (x - 320) * 0.4 + 100, 360, 0.5, 0xc9d0da);
+  frame.rect(0, 310, WIDTH, 2, 0xb8c0cc);
+  frame.rect(0, 330, WIDTH, 1, 0xc9d0da);
   return frame;
 })();
 
-export const harbour = (() => {
+// ---------------------------------------------------------------- bg-soe
+// The lake: a grey-blue cloudy sky, low modern houses and birches across the water, two swans
+// on still water with duckweed, and bulrushes in front.
+export const soe = (() => {
   const frame = new Canvas(WIDTH, HEIGHT);
-  bandedSky(frame, [0x7cc8f0, 0x8fd2f4, 0xa4dcf6, 0xbae6f8, 0xd0eef8], 36);
-  for (const [x, y, size] of [[120, 40, 11], [380, 30, 8], [540, 70, 10]]) cloudSoft(frame, x, y, size);
-  // Gulls.
-  for (const [x, y] of [[230, 70], [250, 84], [460, 110], [90, 120]]) {
-    for (let i = 0; i < 5; i++) {
-      frame.set(x - i, y - Math.round(Math.sqrt(i) * 2), 0x6a7a8e);
-      frame.set(x + i, y - Math.round(Math.sqrt(i) * 2), 0x6a7a8e);
-    }
+  bandedSky(frame, [0x9cbfdc, 0xaecbe2, 0xc0d6e6, 0xd2e0ea, 0xe2eaee], 36, 240);
+  for (const [x, y, size] of [[20, 50, 18], [200, 30, 22], [420, 60, 16], [560, 26, 14], [330, 110, 10], [80, 130, 9]]) {
+    cloud(frame, x, y, size, 0xf2f5f8, 0xc6d2de);
   }
-  // Far headland with a lighthouse.
-  hills(frame, 196, 6, 1, 0xa9cfae, 0xbfe0bf);
-  frame.rect(560, 136, 16, 60, 0xffffff);
-  for (const y of [148, 168, 188]) frame.rect(560, y, 16, 8, 0xf28a84);
-  frame.rect(557, 126, 22, 10, 0x8fa0b8);
-  frame.rect(562, 128, 12, 6, 0xfff0a0);
-  triangle(frame, 568, 114, 12, 13, 0xf28a84);
-  // The sea, in soft bands with glints.
-  const sea = [0x8fd0e6, 0x82c8e0, 0x74bedb, 0x68b4d4];
-  for (let y = 206; y < HEIGHT; y++) frame.rect(0, y, WIDTH, 1, sea[Math.min(3, Math.floor((y - 206) / 36))]);
-  const random = seededRandom(61);
+  // Balloons that got away, drifting over the lake.
+  balloon(frame, 470, 118, 0xe8303f, { string: 18 });
+  balloon(frame, 486, 130, 0xffffff, { string: 14, shine: 0xdde4ee });
+  // Far trees.
+  const random = seededRandom(202);
+  for (let x = 0; x < WIDTH; x += 9) circle(frame, x, 206 + random() * 8, 10 + random() * 6, 0x8fb07a);
+  // Houses across the water, one with its flag up for the birthday.
+  lowHouse(frame, 60, 232, 110, 30, { roof: 0x3a3d48, pitched: true });
+  lowHouse(frame, 190, 232, 150, 26);
+  lowHouse(frame, 360, 232, 90, 32, { wall: 0xe2dcd2, pitched: true });
+  lowHouse(frame, 470, 232, 140, 26, { wall: 0xcfc6b8 });
+  flagpole(frame, 352, 234, 54, 20);
+  flagpole(frame, 620, 234, 48, 16);
+  bunting(frame, 196, 206, 338, 206, 6, { spacing: 14, flagWidth: 6, flagHeight: 5 });
+  // Birches between the houses.
+  for (const [x, height, seed] of [[30, 70, 1], [178, 90, 2], [350, 60, 3], [455, 84, 4], [600, 76, 5]]) birch(frame, x, 236, height, seed);
+  // Grass bank.
+  frame.rect(0, 232, WIDTH, 16, 0x7cb85a);
+  frame.rect(0, 232, WIDTH, 2, 0x9ed070);
+  for (let x = 0; x < WIDTH; x += 60) circle(frame, x + 20, 240, 8, 0x5f9a48);
+  // Still water with reflections and duckweed.
+  frame.rect(0, 248, WIDTH, 112, 0x8aa4b2);
+  for (let y = 248; y < HEIGHT; y += 6) frame.rect(0, y, WIDTH, 1, 0x9ab4c0);
+  for (const [x, w] of [[60, 110], [190, 150], [360, 90], [470, 140]]) frame.rect(x, 250, w, 14, 0x9aaab0);
+  const weed = seededRandom(203);
+  for (let i = 0; i < 700; i++) {
+    const x = Math.floor(weed() * WIDTH);
+    const y = 252 + Math.floor(weed() * 108);
+    frame.rect(x, y, 2 + Math.floor(weed() * 3), 1, weed() > 0.5 ? 0x9cb860 : 0x84a450);
+  }
+  // Two white swans gliding.
+  for (const [x, y] of [[290, 270], [420, 284]]) {
+    frame.ellipse(x, y, 11, 4, 0xfbfbfb);
+    frame.poly([[x - 10, y - 1], [x - 4, y - 7], [x + 4, y - 2]], 0xfbfbfb);
+    frame.rect(x + 8, y - 14, 3, 12, 0xfbfbfb);
+    frame.ellipse(x + 11, y - 14, 3, 2, 0xfbfbfb);
+    frame.rect(x + 13, y - 14, 4, 2, 0xff8a1f);
+    frame.set(x + 12, y - 15, 0x2a2035);
+    frame.rect(x - 11, y + 4, 22, 1, 0xb8c8d0);
+  }
+  // Bulrushes and reeds in the foreground.
+  const reeds = seededRandom(204);
   for (let i = 0; i < 90; i++) {
-    const y = 210 + Math.floor(random() * 140);
-    frame.rect(Math.floor(random() * WIDTH), y, 4 + Math.floor(random() * 8), 1, 0xc6eaf4);
-  }
-  // A container ship on the horizon.
-  frame.rect(380, 186, 120, 16, 0x8a9ab4);
-  for (let row = 0; row < 6; row++) frame.rect(380 + row, 196 + row, 120 - row * 2, 1, 0x7a8aa4);
-  const boxes = [0xf2a28a, 0x9ac8e8, 0xf6d68a, 0xa8dca0];
-  for (let i = 0; i < 8; i++) frame.rect(392 + i * 12, 172 + (i % 3 === 1 ? -8 : 0), 11, 14 + (i % 3 === 1 ? 8 : 0), boxes[i % 4]);
-  frame.rect(480, 160, 12, 26, 0xf6f6fb);
-  // A sailing boat.
-  triangle(frame, 150, 200, 22, 46, 0xffffff);
-  frame.rect(150, 196, 2, 54, 0x9a8a7a);
-  for (let row = 0; row < 10; row++) frame.rect(118 + row, 250 + row, 64 - row * 2, 1, row < 3 ? 0xf28a84 : 0xd86e68);
-  // A little fishing boat.
-  for (let row = 0; row < 12; row++) frame.rect(240 + row, 262 + row, 70 - row * 2, 1, row < 3 ? 0x86b8f0 : 0x6a9cd6);
-  frame.rect(270, 244, 24, 18, 0xffffff);
-  frame.rect(274, 248, 7, 6, 0xa9d8ee);
-  frame.rect(284, 248, 7, 6, 0xa9d8ee);
-  frame.rect(260, 226, 2, 36, 0x9a8a7a);
-  // Harbour cranes in soft orange, cables down to their hooks.
-  const crane = (x, height, reach) => {
-    const top = 290 - height;
-    frame.rect(x, top, 6, height, 0xeaa676);
-    frame.rect(x + 30, top, 6, height, 0xd9946a);
-    for (let y = top + 10; y < 290; y += 24) {
-      for (let i = 0; i < 30; i++) frame.set(x + 3 + i, y + Math.round(i * 0.6), 0xeaa676);
+    const x = Math.floor(reeds() * 260) - 10 + (i % 3 === 0 ? 420 : 0);
+    const top = 250 + Math.floor(reeds() * 60);
+    const lean = (reeds() - 0.5) * 16;
+    frame.line(x, HEIGHT, x + lean, top, 0.6, reeds() > 0.5 ? 0x6e9a40 : 0x8fb850);
+    if (i % 4 === 0) {
+      frame.rect(Math.round(x + lean) - 1, top, 3, 10, 0x6e3f22);
+      frame.rect(Math.round(x + lean), top - 4, 1, 4, 0x6e9a40);
     }
-    frame.rect(x - 10, top - 10, 56, 12, 0xf0b484);
-    frame.rect(x - 10, top - 10, 56, 3, 0xf8caa4);
-    frame.rect(x + 36, top - 6, reach, 6, 0xf0b484);
-    frame.rect(x - 30, top - 6, 24, 8, 0xd9946a);
-    frame.rect(x + 10, top - 36, 4, 26, 0xeaa676);
-    for (let i = 0; i < reach; i += 2) frame.set(x + 12 + i, top - 36 + Math.round((i / reach) * 30), 0x9a7a6a);
-    frame.rect(x + 30 + reach, top, 1, 60, 0x7a6a6a);
-    frame.rect(x + 27 + reach, top + 60, 7, 3, 0x7a6a6a);
-  };
-  crane(30, 170, 60);
-  crane(420, 130, 50);
+  }
   return frame;
 })();
 
-export const slaughterhouse = (() => {
-  const frame = new Canvas(WIDTH, HEIGHT, 0xcfe6df);
-  // Wall of big pale tiles.
-  for (let y = 0; y < HEIGHT; y += 24) {
-    frame.rect(0, y, WIDTH, 1, 0xbcd8d0);
-    for (let x = (y / 24) % 2 ? 24 : 0; x < WIDTH; x += 48) frame.rect(x, y, 1, 24, 0xbcd8d0);
+// ---------------------------------------------------------------- bg-legeplads
+// The playground: a big cloudy sky over a golden field, a log swing frame with tyre swings,
+// a log climbing frame with a rope net, and sand.
+function log(frame, x0, y0, x1, y1, radius = 3) {
+  frame.line(x0, y0, x1, y1, radius, 0x8a7a6a);
+  frame.line(x0 - 1, y0, x1 - 1, y1, radius * 0.4, 0xb4a898);
+}
+
+export const legeplads = (() => {
+  const frame = new Canvas(WIDTH, HEIGHT);
+  bandedSky(frame, [0x6aaee6, 0x7fbaea, 0x96c6ee, 0xaed4f2, 0xc6e2f6], 40, 250);
+  for (const [x, y, size] of [[10, 40, 16], [150, 70, 12], [260, 26, 18], [430, 50, 20], [580, 90, 12], [360, 140, 9], [40, 150, 8]]) cloud(frame, x, y, size);
+  // Golden field on the horizon and green bushes.
+  frame.rect(0, 218, WIDTH, 20, 0xe8c45a);
+  for (let x = 0; x < WIDTH; x += 3) frame.set(x, 219 + (x % 7 === 0 ? 1 : 0), 0xf4d87a);
+  const random = seededRandom(301);
+  for (let x = -10; x < 340; x += 14) circle(frame, x, 214 + random() * 10, 14 + random() * 8, random() > 0.5 ? 0x5c9a44 : 0x4a8a3a);
+  for (let x = 520; x < WIDTH + 10; x += 16) circle(frame, x, 220 + random() * 8, 12 + random() * 6, 0x5c9a44);
+  frame.rect(0, 232, WIDTH, 22, 0x7cb85a);
+  // Sand.
+  frame.rect(0, 250, WIDTH, 110, 0xead2a0);
+  const sand = seededRandom(302);
+  for (let i = 0; i < 900; i++) frame.set(Math.floor(sand() * WIDTH), 250 + Math.floor(sand() * 110), sand() > 0.5 ? 0xd8bc86 : 0xf6e2b8);
+  // A row of short posts along the edge.
+  for (let x = 20; x < WIDTH; x += 34) {
+    frame.rect(x, 240, 8, 14, 0x9a8a78);
+    frame.rect(x, 240, 3, 14, 0xc4b6a4);
+    frame.ellipse(x + 4, 240, 4, 1.5, 0xc4b6a4);
   }
-  // Windows with the outside world in them: the way out.
-  for (const x of [60, 230, 400, 570]) {
-    frame.rect(x - 4, 48, 88 - 20, 74, 0x8fb0ac);
-    frame.rect(x, 52, 60, 66, 0x9fdcf5);
-    frame.rect(x, 96, 60, 22, 0xa6e0a0);
-    frame.rect(x, 94, 60, 2, 0x88cc84);
-    frame.rect(x + 8, 62, 18, 5, 0xffffff);
-    frame.rect(x + 14, 58, 12, 5, 0xffffff);
-    frame.rect(x + 29, 52, 2, 66, 0x8fb0ac);
-    frame.rect(x, 84, 60, 2, 0x8fb0ac);
+
+  // Swing frame: two leaning A-frames and a long beam.
+  for (const x of [70, 300]) {
+    log(frame, x - 26, 300, x, 150, 3.5);
+    log(frame, x + 26, 300, x, 150, 3.5);
   }
-  // Pipes along the ceiling.
-  frame.rect(0, 14, WIDTH, 12, 0xa9bcc8);
-  frame.rect(0, 16, WIDTH, 3, 0xc9d8e0);
-  frame.rect(0, 24, WIDTH, 2, 0x8fa2b0);
-  for (let x = 30; x < WIDTH; x += 120) frame.rect(x, 12, 6, 16, 0x8fa2b0);
-  // Overhead rail with empty hooks.
-  frame.rect(0, 136, WIDTH, 5, 0x9fb2bc);
-  frame.rect(0, 136, WIDTH, 1, 0xbccbd4);
-  for (let x = 24; x < WIDTH; x += 80) {
-    frame.rect(x, 141, 2, 16, 0x9fb2bc);
-    frame.rect(x, 157, 2, 8, 0x9fb2bc);
-    frame.rect(x + 2, 164, 7, 2, 0x9fb2bc);
-    frame.rect(x + 8, 158, 2, 7, 0x9fb2bc);
+  log(frame, 60, 148, 312, 142, 4);
+  // Tyre swings on black straps, with flags tied on.
+  for (const [x, top] of [[140, 146], [230, 144]]) {
+    frame.line(x - 10, top, x - 12, 262, 0.6, 0x2d2d36);
+    frame.line(x + 10, top, x + 12, 262, 0.6, 0x2d2d36);
+    frame.ellipse(x, 266, 20, 7, 0x2d2d36);
+    frame.ellipse(x, 264, 12, 3, 0x4a4a55);
   }
-  // Lower wall band, darker so the floor sits on something solid.
-  frame.rect(0, 216, WIDTH, HEIGHT - 216, 0xb7d6cc);
-  frame.rect(0, 216, WIDTH, 4, 0x9dc3b8);
-  for (let y = 244; y < HEIGHT; y += 24) frame.rect(0, y, WIDTH, 1, 0xa6c9be);
-  for (let x = 0; x < WIDTH; x += 48) frame.rect(x, 220, 1, HEIGHT - 220, 0xa6c9be);
+  bunting(frame, 72, 152, 300, 146, 18, { spacing: 18 });
+  balloon(frame, 300, 124, 0xe8303f, { string: 20 });
+  balloon(frame, 312, 132, 0xffffff, { string: 14, shine: 0xdde4ee });
+
+  // Climbing frame: upright logs, cross logs and a rope net.
+  for (const x of [400, 470, 560]) log(frame, x, 300, x, 160, 4);
+  log(frame, 396, 164, 564, 164, 3.5);
+  log(frame, 396, 232, 474, 232, 3);
+  for (let i = 0; i <= 8; i++) {
+    frame.line(474 + i * 10.5, 168, 474 + i * 10.5, 296, 0.5, 0xd8c8a0);
+    frame.line(474, 172 + i * 15, 556, 172 + i * 15, 0.5, 0xd8c8a0);
+  }
+  for (const x of [420, 440]) frame.line(x, 168, x + 4, 228, 0.6, 0xd8c8a0);
+  flagpole(frame, 469, 160, 40, 22);
+  bunting(frame, 472, 166, 640, 150, 14, { spacing: 18 });
   return frame;
 })();
+
+// ---------------------------------------------------------------- bg-hjem
+// Home: a low flat-roofed house of dark grey brick, a black front door, a wide black garage
+// door, a red-brown beech hedge, a young bare tree in a bark bed and the white car in the
+// drive, all dressed up with flags and balloons for the birthday. No house number, no plate.
+function brickWall(frame, x, y, width, height) {
+  frame.rect(x, y, width, height, 0x5f5e5a);
+  for (let row = 0; row * 4 < height; row++) {
+    frame.rect(x, y + row * 4, width, 1, 0x52514d);
+    for (let bx = x + (row % 2 ? 0 : 7); bx < x + width; bx += 14) frame.rect(bx, y + row * 4, 1, 4, 0x52514d);
+  }
+}
+
+function hedgeBlock(frame, x, y, width, height, seed) {
+  frame.rect(x, y, width, height, 0x8a4626);
+  const random = seededRandom(seed);
+  for (let i = 0; i < (width * height) / 6; i++) {
+    const colors = [0xb0623a, 0x6e3418, 0xc47a4a, 0x9a5030];
+    frame.rect(x + Math.floor(random() * width), y + Math.floor(random() * height), 2, 1, colors[i % colors.length]);
+  }
+  for (let bx = x; bx < x + width; bx += 6) circle(frame, bx + 3, y, 3, 0x9a5030);
+}
+
+export const hjem = (() => {
+  const frame = new Canvas(WIDTH, HEIGHT);
+  bandedSky(frame, [0x5f9ee0, 0x75ace6, 0x8cbaea, 0xa6caee, 0xc0daf2], 40, 300);
+  for (const [x, y, size] of [[10, 50, 20], [190, 22, 14], [300, 70, 12], [470, 40, 18], [590, 100, 9]]) cloud(frame, x, y, size);
+
+  // The house. Left block is a little taller, with a dark fascia over the entrance.
+  brickWall(frame, 150, 160, 190, 140);
+  frame.rect(148, 156, 194, 5, 0x2d2d36);
+  brickWall(frame, 330, 182, 250, 118);
+  frame.rect(328, 178, 254, 5, 0x2d2d36);
+  frame.rect(120, 186, 210, 22, 0x2f3038);
+  for (let x = 124; x < 330; x += 24) frame.rect(x, 186, 1, 22, 0x24252c);
+  frame.rect(120, 206, 210, 2, 0x24252c);
+  // Window and front door with a tall glass panel.
+  frame.rect(172, 228, 56, 22, 0x2d2d36);
+  frame.rect(175, 231, 50, 16, 0x5a6a80);
+  frame.rect(175, 231, 18, 4, 0x8aa0b8);
+  frame.rect(248, 228, 16, 72, 0x2d2d36);
+  frame.rect(251, 231, 10, 66, 0x5a6a80);
+  frame.rect(266, 228, 28, 72, 0x22222a);
+  frame.rect(288, 262, 2, 6, 0xb4bccb);
+  frame.rect(266, 297, 28, 3, 0xd8d8d4);
+  // Wide black garage door.
+  frame.rect(362, 218, 190, 82, 0x22222a);
+  for (let y = 226; y < 300; y += 9) frame.rect(362, y, 190, 1, 0x34343e);
+  // A birthday banner across the garage.
+  frame.rect(372, 196, 170, 18, 0xffffff);
+  frame.rect(372, 212, 170, 2, 0xd6dbe6);
+  const banner = 'tillykke mads';
+  text(frame, banner, 372 + Math.round((170 - textWidth(banner, 2)) / 2), 200, 2, FLAG_RED);
+  // Bunting along the fascia.
+  bunting(frame, 122, 210, 328, 210, 10, { spacing: 16 });
+  bunting(frame, 340, 186, 578, 186, 8, { spacing: 16 });
+
+  // Hedges either side.
+  hedgeBlock(frame, 0, 250, 236, 52, 401);
+  hedgeBlock(frame, 584, 244, 56, 58, 402);
+  // Driveway paving.
+  frame.rect(0, 300, WIDTH, 60, 0xb8b8b4);
+  for (let x = 0; x < WIDTH; x += 40) frame.rect(x, 300, 1, 60, 0x9c9c98);
+  for (let y = 300; y < HEIGHT; y += 20) frame.rect(0, y, WIDTH, 1, 0x9c9c98);
+  frame.rect(0, 300, WIDTH, 2, 0xd6d6d2);
+  // Bark bed with a young bare tree.
+  frame.rect(304, 300, 40, 60, 0x4a3020);
+  const bark = seededRandom(403);
+  for (let i = 0; i < 160; i++) frame.set(304 + Math.floor(bark() * 40), 300 + Math.floor(bark() * 60), bark() > 0.5 ? 0x6e4f36 : 0x2e1c12);
+  frame.rect(322, 214, 3, 100, 0xc4b6a4);
+  for (const [x1, y1] of [[300, 186], [312, 176], [334, 174], [348, 190], [306, 210], [342, 214]]) frame.line(323, 236, x1, y1, 0.6, 0x8a7a6a);
+  // The white car in the drive, no plate.
+  frame.blit(bil, 410, 264);
+  // Flags and balloons for the birthday.
+  flagpole(frame, 20, 302, 120, 40);
+  flagpole(frame, 616, 302, 110, 22);
+  for (const [x, y, color] of [[226, 226, 0xe8303f], [236, 216, 0xffffff], [214, 218, 0x4f7ad0], [306, 254, 0xe8303f], [296, 246, 0xffd83d]]) {
+    balloon(frame, x, y, color, { string: 300 - y - 4, shine: color === 0xffffff ? 0xdde4ee : 0xffffff });
+  }
+  return frame;
+})();
+

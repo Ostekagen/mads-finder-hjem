@@ -1,472 +1,250 @@
-// The mads and the butcher, built from body-part grids so each frame stays on model.
+// Mads and his family, built from parts so every frame stays on model.
 import { Canvas, PALETTE } from './lib.mjs';
 
 // ---------------------------------------------------------------- mads 28x28
-const HEN = [
-  '................R..R........',
-  '...............RRRRRR.......',
-  '...............RRRRRRR......',
-  '...............rRrRRrR......',
-  '..............WWWWWWWWW.....',
-  '.............WWWWWWWWWWW....',
-  '.............WWWWKKKKWWWW...',
-  '.............WWWWKKWKKWWW...',
-  '.............WWWWKKKKKWWWO..',
-  '.............WWWWWKKKWWWOOOO',
-  '.s...........WWWWWWWWWWWoooo',
-  '.ss..........WWWWWWWWWWRRo..',
-  '.sWs.........wWWWWWWWWRRr...',
-  '.sWWs.......wwWWWWWWWWRr....',
-  '..WWWs....wwWWWWWWWWWWw.....',
-  '..WWWWWWWWWWWWWWWWWWWWw.....',
-  '..wWWWWWWWWWWWWWWWWWWWw.....',
-  '..wWWWWWWWWWWWWWWWWWWwS.....',
-  '...wWWWWWWWWWWWWWWWWwwS.....',
-  '...wwWWWWWWWWWWWWWwwwS......',
-  '....swwwwwwwwwwwwwwsS.......',
-  '.....ssssssssssssssS........',
-  '.......SSSSSSSSSS...........',
+// A red-fawn French bulldog seen from the side, facing right: huge bat ears, a black
+// mask, a white chest, a black harness and a little Dannebrog-red party hat.
+const HEAD = [
+  '.bb......bb...',
+  'bBBb....bBBb..',
+  'bppBb..bBppBb.',
+  'bpppB..bBpppb.',
+  'bpppB..bBpppb.',
+  '.bppBBBBBppb..',
+  '.bBBBBBBBBBB..',
+  '.bBBBBBBBBBBB.',
+  'bBBBBBBBBHHBB.',
+  'bBEBBBBBHKWHB.',
+  'bBBBBBBBHKKHHH',
+  'bBBBBBBBHHHHKK',
+  '.bBBBBBBhHHHHH',
+  '.bbBBBBBBHHHH.',
+  '..bbbbbbbbbb..',
 ];
 
-const WING_DOWN = [
-  '...ssssss...',
-  '..sWWWWWWs..',
-  '.sWWWWWWWWs.',
-  '.sWWWWWWWs..',
-  '.swWwWWwWs..',
-  '..swsWwsw...',
-  '...s.ss.....',
+// The same head barking: mouth wide open.
+const HEAD_BARK = HEAD.map((row, index) => [
+  null, null, null, null, null, null, null, null,
+  'bBBBBBBBBHHBBH',
+  'bBEBBBBBHKWHHK',
+  'bBBBBBBBHKKHHH',
+  'bBBBBBBBHHHK..',
+  '.bBBBBBBhHKR..',
+  '.bbBBBBBBHHPR.',
+  '..bbbbbbbbbHH.',
+][index] ?? row);
+
+// Falling: the eye goes wide.
+const HEAD_FALL = HEAD.map((row, index) => (index === 9 ? 'bBEBBBBBKWKHB.' : index === 10 ? 'bBBBBBBBKKKHHH' : row));
+
+const BODY = [
+  '.....bbbbbbbbb...',
+  '.B.bBBBBBKKBBBBB.',
+  '.bbBBBBBBKKBBBBBB',
+  '..bBBBBBBKKBBBWWW',
+  '..bBBBBBBKKBBWWWW',
+  '..bBBBBBBKKKKWWWW',
+  '...bbBBBBKKBBWWW.',
+  '....bbbbbbbbbbb..',
 ];
 
-const WING_MID = [
-  '.ssssssss...',
-  'sWWWWWWWWs..',
-  'sWWWWWWWWWs.',
-  'swWwWWwWWs..',
-  '.s.sw.sw....',
+const HAT = [
+  '...YY',
+  '..YQY',
+  '..RY.',
+  '..WW.',
+  '.RRR.',
+  '.WWW.',
+  'RRRRR',
 ];
 
-const WING_UP = [
-  '.....s.s....',
-  '...s.s.s.s..',
-  '...sswswss..',
-  '...swWWWws..',
-  '..swWWWWWs..',
-  '..sWWWWWWWs.',
-  '..sWWWWWWWs.',
-  '...ssssss...',
-];
-
-const LEGS = {
-  stand: [
-    '..........O.....O...........',
-    '..........O.....O...........',
-    '..........O.....O...........',
-    '.........OOOO..OOOO.........',
-  ],
-  // Run poses: front leg reaching, passing, pushing, passing.
-  run1: [
-    '............O....O..........',
-    '...........O......O.........',
-    '..........O........O........',
-    '.........oO.........OOOO....',
-  ],
-  run2: [
-    '............O.O.............',
-    '............O.O.............',
-    '............OOOOO...........',
-    '...........oo...............',
-  ],
-  run3: [
-    '.........O....O.............',
-    '..........O....O............',
-    '...........O....OOO.........',
-    '..........oo................',
-  ],
-  run4: [
-    '...........O.O..............',
-    '...........O.O..............',
-    '..........oo.OOOO...........',
-    '............................',
-  ],
-  tucked: [
-    '..........OOO..OOO..........',
-    '...........O....O...........',
-    '............................',
-    '............................',
-  ],
-  dangle: [
-    '..........O......O..........',
-    '..........O......O..........',
-    '.........OO.....OO..........',
-    '.........O.O....O.O.........',
-  ],
+// Each leg: [top x, foot offset, near (true) or far]. Legs hang from the body's underside.
+const POSES = {
+  stand: [[4, 0, false], [7, 0, true], [14, 0, false], [17, 0, true]],
+  run1: [[3, -2, false], [6, -2, true], [15, 2, false], [18, 2, true]],
+  run2: [[5, 1, false], [8, 1, true], [13, -1, false], [16, -1, true]],
+  run3: [[3, -3, false], [6, -2, true], [15, 3, false], [18, 2, true]],
+  run4: [[5, 2, false], [8, 1, true], [13, -2, false], [16, -1, true]],
+  jump: [[3, -3, false], [6, -3, true], [15, 3, false], [18, 3, true]],
+  fall: [[4, -1, false], [7, 0, true], [14, 1, false], [17, 0, true]],
 };
 
-// Eye drawn over the head for the moments the mads looks alarmed.
-const WIDE_EYE = ['WKKKW', 'KKWKK', 'KKKKK', 'KKKKK', 'WKKKW'];
+function leg(frame, x, dx, near, length) {
+  const color = near ? PALETTE.B : PALETTE.b;
+  for (let t = 0; t < length; t++) {
+    const px = x + Math.round((dx * t) / Math.max(1, length - 1));
+    frame.rect(px, 21 + t, 2, 1, color);
+  }
+  const footX = x + dx;
+  frame.rect(footX, 21 + length - 1, 3, 1, near ? PALETTE.E : PALETTE.b);
+}
 
-function hen({ legs, wing, wingX = 9, wingY = 11, bob = 0, wideEye = false }) {
+function mads({ pose, bob = 0, head = HEAD, legLength = 5, headDy = 0 }) {
   const frame = new Canvas(28, 28);
-  frame.stamp(LEGS[legs], 0, 23);
-  frame.stamp(HEN, 0, bob);
-  if (wideEye) frame.stamp(WIDE_EYE, 17, 6 + bob);
-  frame.stamp(wing, wingX, wingY + bob);
+  for (const [x, dx, near] of POSES[pose].filter(([, , near]) => !near)) leg(frame, x, dx, near, legLength);
+  frame.stamp(BODY, 2, 13 + bob);
+  for (const [x, dx, near] of POSES[pose].filter(([, , near]) => near)) leg(frame, x, dx, near, legLength);
+  frame.stamp(head, 13, 2 + bob + headDy);
+  frame.stamp(HAT, 17, 1 + bob + headDy);
   return frame.outline();
 }
 
 export const madsFrames = [
-  hen({ legs: 'stand', wing: WING_DOWN }), // 0 idle
-  hen({ legs: 'run1', wing: WING_MID, wingX: 8, wingY: 12, bob: 1 }), // 1-4 run
-  hen({ legs: 'run2', wing: WING_DOWN, wingX: 8, wingY: 11, bob: 0 }),
-  hen({ legs: 'run3', wing: WING_UP, wingX: 8, wingY: 7, bob: 1 }),
-  hen({ legs: 'run4', wing: WING_DOWN, wingX: 8, wingY: 11, bob: 0 }),
-  hen({ legs: 'tucked', wing: WING_MID, wingX: 7, wingY: 13, bob: 1 }), // 5 jump
-  hen({ legs: 'dangle', wing: WING_UP, wingX: 8, wingY: 5, bob: 1, wideEye: true }), // 6 fall
+  mads({ pose: 'stand' }), // 0 idle
+  mads({ pose: 'run1', bob: 0 }), // 1-4 run
+  mads({ pose: 'run2', bob: -1 }),
+  mads({ pose: 'run3', bob: 0 }),
+  mads({ pose: 'run4', bob: -1 }),
+  mads({ pose: 'jump', legLength: 4, bob: -1 }), // 5 jump
+  mads({ pose: 'fall', head: HEAD_FALL, legLength: 5 }), // 6 fall
+  mads({ pose: 'stand', head: HEAD_BARK, headDy: -1 }), // 7 bark
 ];
 
-// ---------------------------------------------------------------- butcher 40x56
-const CHEF_HAT = [
-  '.....WWWW..WWWW.....',
-  '...WWWWWWWWWWWWWW...',
-  '..WWWWWWWWWWWWWWWW..',
-  '..WWWWWWWWWWWWWWsW..',
-  '..WWWWWWWWWWWWWWsW..',
-  '...WWWWWWWWWWWWss...',
-  '....WWWWWWWWWWss....',
-  '....WWWWWWWWWWss....',
-  '....ssssssssssss....',
-];
+// ---------------------------------------------------------------- the family
+// Simple, front-facing helpers. They are drawn from plain shapes so they read as the
+// family's colours and hair, not as portraits.
+const SKIN = 0xf6c8a4;
+const SKIN_SHADE = 0xdca17e;
 
-const BIG_HEAD = [
-  '...nnFFFFFFFFFFFF...',
-  '..nnFFFFFFFFFFFFFF..',
-  '..nFFFnnnnFFFnnnnF..',
-  '..FfFFFFFnnFnnFFFF..',
-  '..fFFFFWWKFFFWWKFF..',
-  '.ffFFFFWWKFFFWWKFF..',
-  '.fPfFFFFFFFFFFFFFFf.',
-  '.ffFFFFFFFFfFFFFFFff',
-  '..FFFPPFFFFffffFFFff',
-  '..FFFPPnnnnnnnnnnnff',
-  '..FFFnnnnnnnnnnnnnnn',
-  '..FFnnnFFFFFFFFnnnn.',
-  '...FFFFFrrrrrrFFFF..',
-  '...fFFFFFFFFFFFFFf..',
-  '....ffffffffffff....',
-];
+function person({
+  height, headHeight = 12, torso, hair, hairColor = PALETTE.J, top, topShade, armColor = topShade,
+  bottom, bottomShade, shoes = 0x2a2a33, shoeSole = shoes, coatLength = 0, quilted = false, collar, thumbs = false,
+  shortSleeves = false,
+}, pose) {
+  const frame = new Canvas(24, height);
+  const bob = pose === 'cheer2' ? -1 : 0;
+  const cx = 12;
+  const feet = height - 2;
+  const headY = 2 + bob;
+  const torsoY = headY + headHeight - 1;
+  const hipY = torsoY + torso;
+  const legLength = feet - hipY;
 
-// Blue shirt (stripes are added later) with a white apron over the big belly.
-const TORSO = [
-  '..........UUUUUUUUUUUUUU........',
-  '.......UUUUUUwWWWWWWwUUUUU......',
-  '.....UUUUUUUwWWWWWWWWwUUUUUU....',
-  '....UUUUUUUUwWWWWWWWWwUUUUUUU...',
-  '....UUUUUUUwWWWWWWWWWWwUUUUUU...',
-  '...UUUUUUUwWWWWWWWWWWWWwUUUUUU..',
-  '...UUUUUUwWWWWWWWWWWWWWWwUUUUUU.',
-  '...UUUUUwWWWWWWWWWWWWWWWWwUUUUU.',
-  '...UUUUwWWWWWWWWWWWWWWWWWWwUUUU.',
-  '...UUUwRRRRRRRRRRRRRRRRRRRRwUUUU',
-  '...UUUwrrrrrrrrRRRrrrrrrrrrrwUUU',
-  '...UUUwWWWWWWWRrRrWWWWWWWWWWWwUU',
-  '...UUwWWWWWWWWRrWrRWWWWWWWWWWWwU',
-  '...UUwWWWWWWWWWWWWWWWWWWWWWWWWwU',
-  '...UUwwssssssssssssssWWWWWWWWWwU',
-  '...UUwwsWWWWWWWWWWWWsWWWWWWWWws.',
-  '....UwwsWWWWWWWWWWWWsWWWWWWWwss.',
-  '....UwwsWWWWWWWWWWWWsWWWWWWwss..',
-  '.....wwwssssssssssssswwwwwwss...',
-  '.......wwwwwwwwwwwwwwwwwwss.....',
-  '........ssssssssssssssssSS......',
-  '..........SSSSSSSSSSSSSS........',
-];
+  // Long hair falls behind the shoulders.
+  if (hair === 'long') frame.rect(cx - 7, headY + 3, 14, headHeight + 6, hairColor);
 
-const BUTCHER_LEGS = {
-  run1: [
-    '.........DDDDDD........DDDDDD.......',
-    '........DDDDDDD........DDDDDDD......',
-    '.......DDDDDD...........DDDDDDD.....',
-    '......DDDDD..............DDDDDDD....',
-    '.....DDDDD................DDDDDD....',
-    '...nnnDDD.................nnnnnnn...',
-    '...nnnnn..................nnnnnnnnn.',
-    '...nnnn...................nnnnnnnnn.',
-  ],
-  run2: [
-    '............DDDDDD.DDDDDD...........',
-    '............DDDDDD.DDDDDD...........',
-    '...........DDDDDD..DDDDDD...........',
-    '...........DDDDD...DDDDDD...........',
-    '..........DDDDDD...DDDDDD...........',
-    '.........nnnnnn....nnnnnnnn.........',
-    '.........nnnn......nnnnnnnnn........',
-    '...................nnnnnnnnn........',
-  ],
-  run3: [
-    '.........DDDDDD........DDDDDD.......',
-    '.........DDDDDDD......DDDDDDD.......',
-    '..........DDDDDD.....DDDDDD.........',
-    '...........DDDDDD...DDDDDD..........',
-    '...........DDDDD...DDDDDD...........',
-    '...........nnnnnnnnnDDDD............',
-    '...........nnnnnnnnnnnn.............',
-    '...........nnnnnnnnn................',
-  ],
-  run4: [
-    '...........DDDDDD.DDDDDD............',
-    '...........DDDDDD.DDDDDD............',
-    '............DDDDD.DDDDDD............',
-    '............DDDDDD.DDDDD............',
-    '............DDDDDD.DDDDD............',
-    '.............nnnnnnnnnnnnn..........',
-    '.............nnnnnnnnnnnnnn.........',
-    '.............nnnnn..................',
-  ],
-  throw: [
-    '.........DDDDDD.......DDDDDD........',
-    '.........DDDDDD.......DDDDDDD.......',
-    '........DDDDDD.........DDDDDDD......',
-    '.......DDDDDD...........DDDDDD......',
-    '.......DDDDD............DDDDDD......',
-    '......nnnnnnn...........nnnnnnnn....',
-    '......nnnnnnn...........nnnnnnnnnn..',
-    '......nnnnn.............nnnnnnnnnn..',
-  ],
-};
+  // Legs and shoes, with a gap between the legs. A hop lifts the feet.
+  frame.rect(cx - 4, hipY, 4, legLength - 1 + bob, bottom);
+  frame.rect(cx, hipY, 4, legLength - 1 + bob, bottomShade);
+  frame.rect(cx, hipY + 2, 1, legLength - 3 + bob, PALETTE.K);
+  frame.rect(cx - 5, feet - 1 + bob, 5, 2, shoes);
+  frame.rect(cx + 1, feet - 1 + bob, 5, 2, shoes);
+  frame.rect(cx - 5, feet + bob, 5, 1, shoeSole);
+  frame.rect(cx + 1, feet + bob, 5, 1, shoeSole);
 
-// A chunky cleaver held upright: blade edge on the left, spine and handle on the right.
-const CLEAVER_RAISED = [
-  'WMMMMMMMMa.',
-  'WMMMMMDDAa.',
-  'WMMMMMDDAa.',
-  'WMMMMMMMAa.',
-  'WMMMMMMMAa.',
-  'WMMMMMMMAa.',
-  'WMMMMMMMAa.',
-  'WMMMMMMMAa.',
-  'WAAAAAAAAa.',
-  '.......NnN.',
-  '.......NnN.',
-  '.......NnN.',
-  '.......NnN.',
-];
+  // Torso, with a coat that can hang lower than the hips.
+  frame.rect(cx - 5, torsoY, 10, torso + coatLength, top);
+  frame.rect(cx + 3, torsoY, 2, torso + coatLength, topShade);
+  if (quilted) for (let y = torsoY + 3; y < hipY + coatLength; y += 3) frame.rect(cx - 5, y, 10, 1, topShade);
+  if (quilted) frame.rect(cx, torsoY + 1, 1, torso + coatLength - 1, 0x9aa6c4); // zip
+  if (collar) frame.rect(cx - 2, torsoY, 4, 2, collar);
+  else frame.rect(cx - 2, torsoY, 4, 1, SKIN_SHADE); // neck
 
-const ARM_UP = [
-  '......FFFF..',
-  '......FFFFF.',
-  '......FFFFF.',
-  '.....UUUFF..',
-  '.....UUUUU..',
-  '.....UUUUUU.',
-  '......UUUUUU',
-  '.......UUUUU',
-  '........UUUU',
-];
-
-const ARM_BACK = [
-  '.....UUUUUU',
-  '...UUUUUUU.',
-  '..UUUUUUU..',
-  '.UUUUUU....',
-  'FFFFF......',
-  'FFFFF......',
-  '.FFF.......',
-];
-
-const ARM_THROW = [
-  'UUUUUUUUUUUFFF..',
-  'UUUUUUUUUUUFFFF.',
-  'UUUUUUUUUUUFFFFF',
-  '.UUUUUUUUUUFFFF.',
-  '...........FF...',
-];
-
-// Pinstripes the shirt, leaving a darker sleeve-side edge for shape.
-function pinstripe(frame) {
-  for (let y = 0; y < frame.height; y++) {
-    for (let x = 0; x < frame.width; x++) {
-      if (frame.get(x, y) === PALETTE.U && x % 3 === 0) frame.set(x, y, PALETTE.C);
+  // Arms: shoulder point plus the offset to the hand.
+  const shoulderY = torsoY + 1;
+  const down = torso - 3;
+  const arms = {
+    idle: [[cx - 7, shoulderY, 0, down], [cx + 5, shoulderY, 0, down]],
+    cheer1: [[cx - 7, shoulderY, -2, -9], [cx + 5, shoulderY, 2, -9]],
+    cheer2: [[cx - 7, shoulderY, -3, -10], [cx + 5, shoulderY, 3, -10]],
+    throw: [[cx - 7, shoulderY, 0, down], [cx + 5, shoulderY, 5, -7]],
+    thumbs1: [[cx - 7, shoulderY, 0, down], [cx + 5, shoulderY, 2, -8]],
+    thumbs2: [[cx - 7, shoulderY, -2, -8], [cx + 5, shoulderY, 2, -8]],
+  }[pose === 'cheer2' && thumbs ? 'thumbs2' : pose];
+  const hands = [];
+  for (const [sx, sy, dx, dy] of arms) {
+    const steps = Math.max(Math.abs(dx), Math.abs(dy));
+    for (let i = 0; i <= steps; i++) {
+      const x = Math.round(sx + (dx * i) / steps);
+      const y = Math.round(sy + (dy * i) / steps);
+      frame.rect(x, y, 2, 2, shortSleeves && i > steps * 0.4 ? SKIN : armColor);
     }
+    hands.push([Math.round(sx + dx), Math.round(sy + dy) + (dy < 0 ? -2 : 1)]);
   }
-  return frame;
+  for (const [hx, hy] of hands) frame.rect(hx, hy, 2, 2, SKIN);
+  return { frame, headY, cx, hands };
 }
 
-function butcher({ legs, bob = 0, armLift = 0 }) {
-  const frame = new Canvas(40, 56);
-  frame.stamp(BUTCHER_LEGS[legs], 1, 47);
-  frame.stamp(TORSO, 7, 26 + bob);
-  frame.stamp(CHEF_HAT, 13, 1 + bob);
-  frame.stamp(BIG_HEAD, 13, 9 + bob);
-  frame.outline();
-  // The arm gets its own outline so it reads against the body behind it.
-  const arm = new Canvas(40, 56);
-  arm.stamp(CLEAVER_RAISED, 1, 6 + bob - armLift);
-  arm.stamp(ARM_UP, 2, 19 + bob - armLift);
-  frame.blit(pinstripe(arm).outline());
-  return pinstripe(frame);
-}
-
-// Weight on the front foot, cleaver gone, throwing arm stretched out over the belly.
-function butcherThrow() {
-  const frame = new Canvas(40, 56);
-  frame.stamp(BUTCHER_LEGS.throw, 1, 47);
-  frame.stamp(ARM_BACK, 1, 28);
-  frame.stamp(TORSO, 6, 26);
-  frame.stamp(CHEF_HAT, 13, 1);
-  frame.stamp(BIG_HEAD, 13, 9);
-  frame.outline();
-  const arm = new Canvas(40, 56);
-  arm.stamp(ARM_THROW, 23, 28);
-  frame.blit(pinstripe(arm).outline());
-  return pinstripe(frame);
-}
-export const butcherFrames = [
-  butcher({ legs: 'run1', bob: 1, armLift: 3 }), // 0-3 run
-  butcher({ legs: 'run2', bob: 0 }),
-  butcher({ legs: 'run3', bob: 1, armLift: 0 }),
-  butcher({ legs: 'run4', bob: 0, armLift: 2 }),
-  butcherThrow(), // 4 throw
-];
-
-// ------------------------------------------------- scooter butcher 64x56 (Update 1)
-// The same butcher, head, hat and striped shirt unchanged, riding a red delivery scooter with
-// a sausage box on the back. Frames: drive, drive, dazed.
-const SCOOTER_WHEEL = [
-  [
-    '...DDDDDD...',
-    '..DDDDDDDD..',
-    '.DDDAAAADDD.',
-    'DDDAAMMAADDD',
-    'DDAAMAAMAADD',
-    'DDAMAAAAMADD',
-    'DDAMAAAAMADD',
-    'DDAAMAAMAADD',
-    'DDDAAMMAADDD',
-    '.DDDAAAADDD.',
-    '..DDDDDDDD..',
-    '...DDDDDD...',
-  ],
-  [
-    '...DDDDDD...',
-    '..DDDDDDDD..',
-    '.DDDAMMADDD.',
-    'DDDAAMMAADDD',
-    'DDAAAAAAAADD',
-    'DMMAAAAAAMMD',
-    'DMMAAAAAAMMD',
-    'DDAAAAAAAADD',
-    'DDDAAMMAADDD',
-    '.DDDAMMADDD.',
-    '..DDDDDDDD..',
-    '...DDDDDD...',
-  ],
-];
-
-// A sausage link and cleaver on the delivery box, like the logo on the van.
-const BOX_LOGO = [
-  '.MMMMa...',
-  '.MMMMaNN.',
-  '.MMMMa...',
-  '.........',
-  'TTTTTTTT.',
-  'NNNNNNNNn',
-  '.nnnnnnn.',
-];
-
-const SCOOTER_ARM = [
-  'UUUUUUUUUUFFF',
-  'UUUUUUUUUUFFFF',
-  '.UUUUUUUUUFFFF',
-  '..........FFF.',
-];
-
-// Dizzy eyes and a wobbly mouth laid over the big head.
-const DAZED_FACE = [
-  '....................',
-  '....................',
-  '....................',
-  '....................',
-  '.......KFK...KFK....',
-  '........K.....K.....',
-  '.......KFK...KFK....',
-  '....................',
-  '....................',
-  '....................',
-  '....................',
-  '....................',
-  '.........WKKKW......',
-];
-
-const STAR = ['..Y..', '.YQY.', 'YQQQY', '.YQY.', '..Y..'];
-
-function scooterButcher(step, dazed = false) {
-  const { R, r, W, w, s, D, a, A, M, Y, Q, n } = PALETTE;
-  const bob = step && !dazed ? 1 : 0;
-  const frame = new Canvas(64, 56);
-
-  // Delivery box on the rear rack, behind the rider.
-  const back = new Canvas(64, 56);
-  back.rect(1, 19 + bob, 15, 15, R);
-  back.rect(1, 19 + bob, 15, 3, W);
-  back.rect(1, 22 + bob, 15, 1, s);
-  back.rect(1, 32 + bob, 15, 2, r);
-  back.stamp(BOX_LOGO, 4, 24 + bob);
-  back.rect(0, 34 + bob, 18, 2, A);
-  frame.blit(back.outline());
-
-  // The butcher, built exactly like the running one.
-  const rider = new Canvas(64, 56);
-  rider.stamp(TORSO, 13, 25 + bob);
-  rider.stamp(CHEF_HAT, 19, bob);
-  rider.stamp(BIG_HEAD, 19, 8 + bob);
-  if (dazed) rider.stamp(DAZED_FACE, 19, 8 + bob);
-  rider.outline();
-  frame.blit(pinstripe(rider));
-
-  // Scooter body: rear cowl, seat, floorboard, leg shield and front fender.
-  const scooter = new Canvas(64, 56);
-  scooter.ellipse(17, 44 + bob, 15, 8, R);
-  scooter.ellipse(17, 42 + bob, 12, 4, 0xf0615a);
-  scooter.rect(2, 45 + bob, 31, 4, R);
-  scooter.rect(2, 47 + bob, 31, 2, r);
-  scooter.rect(22, 38 + bob, 6, 2, w); // side trim
-  scooter.rect(30, 45 + bob, 18, 3, a);
-  scooter.rect(30, 45 + bob, 18, 1, M);
-  for (let row = 0; row < 18; row++) {
-    const x = 45 - Math.floor(row / 4) + (row > 13 ? row - 13 : 0);
-    scooter.rect(x, 30 + row + bob, 6 - (row > 15 ? row - 15 : 0), 1, row < 2 ? 0xf0615a : R);
+// The head is drawn last, over raised arms.
+function head(frame, { cx, headY, headHeight, hair, hairColor = PALETTE.J, hairShade = PALETTE.j, open = false }) {
+  frame.rect(cx - 6, headY + 1, 12, headHeight - 2, SKIN);
+  frame.rect(cx - 5, headY + headHeight - 1, 10, 1, SKIN);
+  frame.rect(cx + 4, headY + 3, 2, headHeight - 5, SKIN_SHADE);
+  // Hair: a cap on top with a fringe swept to one side.
+  frame.rect(cx - 5, headY - 1, 10, 1, hairColor);
+  frame.rect(cx - 6, headY, 12, 3, hairColor);
+  frame.rect(cx - 7, headY + 1, 1, 3, hairColor);
+  frame.rect(cx + 6, headY + 1, 1, 3, hairColor);
+  frame.rect(cx, headY + 3, 6, 1, hairColor);
+  frame.rect(cx + 3, headY + 4, 3, 1, hairColor);
+  frame.rect(cx - 6, headY + 3, 2, 1, hairColor);
+  frame.rect(cx - 3, headY, 5, 1, PALETTE.Q);
+  frame.rect(cx - 6, headY + 2, 12, 1, hairShade);
+  if (hair === 'long') {
+    frame.rect(cx - 7, headY + 1, 2, headHeight + 5, hairColor);
+    frame.rect(cx + 5, headY + 1, 2, headHeight + 5, hairShade);
+    frame.rect(cx - 6, headY + 3, 3, 1, hairColor);
   }
-  scooter.rect(50, 41 + bob, 12, 2, R);
-  scooter.rect(51, 40 + bob, 9, 1, 0xf0615a);
-  // Trousers and boot resting on the floorboard.
-  scooter.rect(33, 41 + bob, 10, 4, D);
-  scooter.rect(36, 43 + bob, 9, 2, n);
-  scooter.outline();
-  frame.blit(scooter);
-
-  // Handlebar, headlight and the arm gripping it.
-  const front = new Canvas(64, 56);
-  front.rect(50, 24 + bob, 2, 8, A);
-  front.rect(47, 23 + bob, 9, 2, D);
-  front.ellipse(55, 29 + bob, 2.5, 2.5, M);
-  front.ellipse(55.5, 29 + bob, 1.5, 1.5, Y);
-  front.set(56, 28 + bob, Q);
-  // Dazed, he lets go of the handlebar.
-  if (!dazed) front.stamp(SCOOTER_ARM, 36, 22 + bob);
-  frame.blit(pinstripe(front).outline());
-
-  // Wheels last so they sit in front of everything.
-  const wheels = new Canvas(64, 56);
-  wheels.stamp(SCOOTER_WHEEL[step % 2], 8, 44);
-  wheels.stamp(SCOOTER_WHEEL[step % 2], 50, 44);
-  frame.blit(wheels.outline());
-
-  if (!dazed && step === 1) frame.stamp(['.ss.', 'sWWs', 'sWWs', '.ss.'], 0, 46); // exhaust puff
-  if (dazed) {
-    frame.blit(new Canvas(64, 56).stamp(STAR, 17, 0).stamp(STAR, 42, 3).stamp(STAR, 30, 0).outline());
+  // Face.
+  const eyeY = headY + 6;
+  frame.rect(cx - 3, eyeY, 1, 2, PALETTE.K);
+  frame.rect(cx + 2, eyeY, 1, 2, PALETTE.K);
+  frame.rect(cx - 5, eyeY + 2, 2, 1, 0xf2a6a0);
+  frame.rect(cx + 3, eyeY + 2, 2, 1, 0xf2a6a0);
+  if (open) {
+    frame.rect(cx - 1, eyeY + 3, 3, 2, PALETTE.r);
+    frame.rect(cx - 1, eyeY + 3, 3, 1, PALETTE.W);
+  } else {
+    frame.rect(cx - 1, eyeY + 3, 3, 1, PALETTE.r);
+    frame.set(cx - 2, eyeY + 2, PALETTE.r);
+    frame.set(cx + 2, eyeY + 2, PALETTE.r);
   }
-  return frame;
 }
 
-export const scooterButcherFrames = [scooterButcher(0), scooterButcher(1), scooterButcher(0, true)];
+function family(look, poses) {
+  return poses.map((pose) => {
+    const { frame, headY, cx, hands } = person(look, pose);
+    head(frame, { cx, headY, headHeight: look.headHeight ?? 12, hair: look.hair, hairColor: look.hairColor, open: pose !== 'idle' });
+    if (pose === 'throw') {
+      // A dog biscuit in the raised hand.
+      const [hx, hy] = hands[1];
+      frame.rect(hx - 1, hy - 2, 4, 2, 0xe2c08a);
+      frame.set(hx - 2, hy - 2, 0xe2c08a);
+      frame.set(hx + 3, hy - 1, 0xe2c08a);
+    }
+    if (look.thumbs && pose !== 'idle') {
+      // Thumbs up: a thumb on each raised hand.
+      for (const [hx, hy] of hands) if (hy < headY + 12) frame.rect(hx + 1, hy - 2, 1, 2, SKIN);
+    }
+    return frame.outline();
+  });
+}
+
+const NAVY = { top: PALETTE.I, topShade: PALETTE.i, bottom: PALETTE.I, bottomShade: PALETTE.i };
+const SNEAKERS = { shoes: 0xf4f4f4, shoeSole: 0x9a97ad };
+
+export const williamFrames = family(
+  { height: 48, torso: 14, hair: 'short', ...NAVY, armColor: PALETTE.I, shortSleeves: true, ...SNEAKERS },
+  ['idle', 'cheer1', 'cheer2', 'throw'],
+);
+
+export const frederikFrames = family(
+  { height: 40, torso: 10, headHeight: 12, hair: 'short', thumbs: true, ...NAVY, ...SNEAKERS },
+  ['idle', 'thumbs1', 'cheer2'],
+);
+
+export const morFrames = family(
+  {
+    height: 48, torso: 14, hair: 'long', top: PALETTE.m, topShade: 0x1f1f26, bottom: 0x3a3a44, bottomShade: 0x2d2d36,
+    coatLength: 6, shoes: 0x1f1f26,
+  },
+  ['idle', 'cheer1', 'cheer2'],
+);
+
+export const farFrames = family(
+  {
+    height: 52, torso: 16, hair: 'short', top: 0x22305c, topShade: 0x18213f, bottom: PALETTE.l, bottomShade: 0x5f6a55,
+    quilted: true, collar: 0x7f8a7a, shoes: 0x3a3a40,
+  },
+  ['idle', 'cheer1', 'cheer2'],
+);
