@@ -3,6 +3,7 @@ import { playSound } from '../audio';
 import { MADS, POWERUPS, PowerUpKind } from '../config';
 
 const RUN_ANIMATION_MIN_SPEED = 10;
+const CRUMBS = 6;
 
 export interface MadsInput {
   left: boolean;
@@ -23,6 +24,7 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
   private wasJumpHeld = false;
   private isJumping = false;
   private flapUsed = false;
+  private posedUntil = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'mads');
@@ -42,27 +44,33 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
     this.updateAnimation(onGround);
   }
 
-  // The mads holds one power-up, so this replaces any other. Null removes it.
+  // Shows the bark frame for a moment. The power-up code calls this when Mads barks.
+  showBark() {
+    this.posedUntil = this.scene.time.now + MADS.barkPoseMs;
+    this.play('mads-bark', true);
+  }
+
+  // Mads holds one power-up, so this replaces any other. Null removes it.
   setPowerUp(kind: PowerUpKind | null) {
     this.powerUp = kind;
     if (kind) this.setTint(POWERUPS.colors[kind]);
     else this.clearTint();
   }
 
-  // For things that throw the mads up, such as awnings. A throw is not a jump, so
-  // letting go of jump doesn't cut it short, and it may rise faster than the mads falls.
+  // For things that throw Mads up, such as trampolines. A throw is not a jump, so
+  // letting go of jump doesn't cut it short, and it may rise faster than Mads falls.
   launch(speed: number) {
     this.body.setMaxVelocityY(Math.max(MADS.maxFallSpeed, speed));
     this.body.setVelocityY(-speed);
     this.isJumping = false;
   }
 
-  // Lets the mads jump again before it stops rising, such as from a rising platform.
+  // Lets Mads jump again before it stops rising, such as from a rising platform.
   endJump() {
     this.isJumping = false;
   }
 
-  // Everything that hurts the mads goes through here.
+  // Everything that hurts Mads goes through here.
   takeHit() {
     const now = this.scene.time.now;
     if (now < this.invulnerableUntil) return;
@@ -88,6 +96,7 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
     this.lastGroundedAt = -Infinity;
     this.jumpPressedAt = -Infinity;
     this.flapUsed = false;
+    this.posedUntil = 0;
     this.setPowerUp(null);
     this.scene.tweens.killTweensOf(this);
     this.setAlpha(1);
@@ -130,6 +139,8 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
       this.isJumping = true;
       this.flapUsed = true;
       this.jumpPressedAt = -Infinity;
+      playSound(this.scene, 'sfx-jump');
+      this.puffCrumbs();
     }
 
     const jumpReleased = this.wasJumpHeld && !input.jump;
@@ -146,7 +157,23 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  // A puff of cake crumbs under Mads' feet on the double jump.
+  private puffCrumbs() {
+    for (let i = 0; i < CRUMBS; i++) {
+      const crumb = this.scene.add.circle(this.x, this.body.bottom, 2, i % 2 ? 0xffffff : POWERUPS.colors.lagkage);
+      this.scene.tweens.add({
+        targets: crumb,
+        x: this.x + Phaser.Math.Between(-14, 14),
+        y: this.body.bottom + Phaser.Math.Between(4, 14),
+        alpha: 0,
+        duration: 350,
+        onComplete: () => crumb.destroy(),
+      });
+    }
+  }
+
   private updateAnimation(onGround: boolean) {
+    if (this.scene.time.now < this.posedUntil) return;
     if (!onGround) this.play(this.body.velocity.y < 0 ? 'mads-jump' : 'mads-fall', true);
     else if (Math.abs(this.body.velocity.x) > RUN_ANIMATION_MIN_SPEED) this.play('mads-run', true);
     else this.play('mads-idle', true);

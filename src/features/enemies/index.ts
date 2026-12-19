@@ -1,8 +1,8 @@
-// Enemies, chases and the bosses: registers "enemy", "chase-start", "chase-end", "boss".
+// Enemies, Kaos-Katten's chases and the boss fight: registers "enemy", "chase-start", "chase-end", "boss".
 import Phaser from 'phaser';
 import { objectProperty, registerLevelObject } from '../../levelObjects';
-import { Boss } from './Boss';
-import { addChaseEnd, addChaseStart } from './ButcherChase';
+import { CatBoss } from './CatBoss';
+import { addChaseEnd, addChaseStart } from './CatChase';
 import type { EnemyKind } from './Enemy';
 import { addEnemy } from './foes';
 
@@ -22,5 +22,5 @@ registerLevelObject('chase-start', (scene, object) => {
 });
 registerLevelObject('chase-end', (scene, object) => addChaseEnd(scene, rectangleOf(object)));
 registerLevelObject('boss', (scene, object) => {
-  new Boss(scene, object.x ?? 0, object.y ?? 0);
+  new CatBoss(scene, object.x ?? 0, object.y ?? 0);
 });

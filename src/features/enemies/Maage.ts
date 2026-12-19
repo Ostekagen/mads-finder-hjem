@@ -10,15 +10,12 @@ const SQUASHED_SCALE = 0.4;
 const SQUASHED_MS = 100;
 const TUMBLE_DROP_PX = 260;
 const TUMBLE_MS = 900;
-const FLY_OFF_X = 320;
-const FLY_OFF_Y = 240;
-const FLY_OFF_MS = 1000;
 const FEATHERS = 5;
 const FEATHER_COLOR = 0xe4e7ee;
 
 type Mode = 'cruise' | 'tell' | 'swoop';
 
-// Flies back and forth in a gentle wave, and swoops at a mads passing below.
+// A seagull. Flies back and forth in a gentle wave, and swoops at Mads passing below.
 export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
   declare body: Phaser.Physics.Arcade.Body;
   declare scene: GameScene;
@@ -47,6 +44,8 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.body.setAllowGravity(false);
+    const { hitboxInsetX } = ENEMIES;
+    this.body.setSize(width - hitboxInsetX * 2, height - 4).setOffset(hitboxInsetX, 2);
     scene.physics.add.overlap(scene.mads, this, () => this.touch());
     playIfExists(this, 'maage-fly');
   }
@@ -66,6 +65,13 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
   }
 
   stun(time: number) {
+    if (!this.alive) return;
+    // A stunned maage goes back to cruising afterwards, not on with its swoop.
+    if (this.mode !== 'cruise') {
+      this.mode = 'cruise';
+      this.waveClock = 0;
+      this.nextSwoopAt = time + ENEMIES.stunMs + ENEMIES.maage.swoopCooldownMs;
+    }
     this.stunnedUntil = time + ENEMIES.stunMs;
     this.stopDizzy?.();
     this.stopDizzy = showDizzy(this.scene, this, ENEMIES.stunMs);
@@ -80,23 +86,6 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.nextSwoopAt = time + ENEMIES.maage.swoopCooldownMs;
     this.setPosition(this.homeX, this.homeY);
     this.body.reset(this.homeX, this.homeY);
-  }
-
-  hitByBark() {
-    if (!this.alive) return;
-    this.defeat();
-    const away = this.x < this.scene.mads.x ? -1 : 1;
-    playSound(this.scene, 'sfx-stomp');
-    this.puffFeathers();
-    this.scene.tweens.add({
-      targets: this,
-      x: this.x + away * FLY_OFF_X,
-      y: this.y - FLY_OFF_Y,
-      angle: away * 720,
-      duration: FLY_OFF_MS,
-      ease: 'Quad.easeIn',
-      onComplete: () => this.destroy(),
-    });
   }
 
   private cruise(time: number, dt: number) {
@@ -129,7 +118,7 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.direction = Math.sign(mads.x - this.x) || this.direction;
   }
 
-  // Dives through where the mads was, and climbs back to cruising height beyond it.
+  // Dives through where Mads was, and climbs back to cruising height beyond it.
   private swoop(time: number) {
     const { swoopMs, swoopCooldownMs } = ENEMIES.maage;
     const t = Math.min(1, (time - this.modeStartedAt) / swoopMs);

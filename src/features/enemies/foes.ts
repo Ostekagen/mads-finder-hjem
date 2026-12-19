@@ -15,7 +15,7 @@ const foesOf = perRun((scene) => {
     if (levelOver(scene)) return;
     for (const foe of living()) {
       foe.tick(time);
-      onBarkHit(scene, foe.sprite, () => foe.hitByBark());
+      onBarkHit(scene, foe.sprite, () => foe.stun(time));
     }
   });
   listen(scene, 'mads:fart', () => {
