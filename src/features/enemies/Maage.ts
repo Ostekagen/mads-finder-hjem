@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureTexture } from '../../art';
+import { artScale, ensureTexture, setBodyBox, showArt } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
 import type { Foe } from './Enemy';
@@ -41,11 +41,12 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
     super(scene, x, feetY - height / 2, ensureTexture(scene, 'maage', color, width, height));
     this.homeX = this.x;
     this.homeY = this.y;
+    showArt(this);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     this.body.setAllowGravity(false);
     const { hitboxInsetX } = ENEMIES;
-    this.body.setSize(width - hitboxInsetX * 2, height - 4).setOffset(hitboxInsetX, 2);
+    setBodyBox(this.body, width - hitboxInsetX * 2, height - 4, hitboxInsetX, 2);
     scene.physics.add.overlap(scene.mads, this, () => this.touch());
     playIfExists(this, 'maage-fly');
   }
@@ -155,7 +156,7 @@ export class Maage extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.scene.mads.setVelocityY(-ENEMIES.stompBounce);
     playSound(this.scene, 'sfx-stomp');
     this.puffFeathers();
-    this.scene.tweens.add({ targets: this, scaleY: SQUASHED_SCALE, duration: SQUASHED_MS });
+    this.scene.tweens.add({ targets: this, scaleY: artScale(SQUASHED_SCALE), duration: SQUASHED_MS });
     this.scene.tweens.add({
       targets: this,
       y: this.y + TUMBLE_DROP_PX,

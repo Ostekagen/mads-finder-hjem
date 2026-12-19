@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { artScale, setUpCamera } from '../art';
 import { playMusic, playSound } from '../audio';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { getSavedStars } from '../features/collectibles';
@@ -22,6 +23,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    setUpCamera(this);
     this.drawBackground();
     playMusic(this, 'music-fodselsdag');
 
@@ -69,8 +71,8 @@ export class MenuScene extends Phaser.Scene {
   // Kaos-Katten runs across the bottom with Mads hot on her heels, again and again.
   private addChase() {
     const feetY = GROUND_Y + 14;
-    const cat = this.add.sprite(-60, feetY, 'kaos-kat').setOrigin(0.5, 1).setScale(1.5).play('kaos-kat-run');
-    const mads = this.add.sprite(-160, feetY, 'mads').setOrigin(0.5, 1).setScale(2).play('mads-run');
+    const cat = this.add.sprite(-60, feetY, 'kaos-kat').setOrigin(0.5, 1).setScale(artScale(1.5)).play('kaos-kat-run');
+    const mads = this.add.sprite(-160, feetY, 'mads').setOrigin(0.5, 1).setScale(artScale(2)).play('mads-run');
     const run = () => {
       cat.x = -60;
       mads.x = -160;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { ensureTexture } from '../art';
+import { ART_SCALE, GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { artScale, ensureTexture, setUpCamera, showArt } from '../art';
 import { getLevelStats } from '../features/collectibles';
 import { LEVELS, isBossLevel } from '../levels';
 import { TEXT } from '../text';
@@ -40,6 +40,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   create() {
+    setUpCamera(this);
     clearTouch();
     this.holdButtons = [];
     this.shownHearts = -1;
@@ -125,25 +126,26 @@ export class HudScene extends Phaser.Scene {
     const midY = BAR.y + BAR.h / 2;
 
     this.hearts = Array.from({ length: maxHearts }, (_, i) =>
-      this.add.image(BAR.x + 10 + HEART_SIZE / 2 + i * (HEART_SIZE + 4), midY, 'heart'));
+      showArt(this.add.image(BAR.x + 10 + HEART_SIZE / 2 + i * (HEART_SIZE + 4), midY, 'heart')));
 
     // The power-up sits in a little round slot, empty until Mads picks one up.
     const slot = this.add.graphics();
     slot.fillStyle(COLORS.white, 0.18).fillCircle(0, 0, 12);
     slot.lineStyle(1, COLORS.white, 0.6).strokeCircle(0, 0, 12);
-    this.powerUpIcon = this.add.image(0, 0, ensureTexture(this, 'powerup-lagkage', 0xff9eb5, 24, 24)).setScale(0.75).setVisible(false);
+    this.powerUpIcon = showArt(this.add.image(0, 0, ensureTexture(this, 'powerup-lagkage', 0xff9eb5, 24, 24)), 0.75).setVisible(false);
     this.powerUpSlot = this.add.container(powerUpX, midY, [slot, this.powerUpIcon]).setAlpha(0.35);
 
-    this.kiksIcon = this.add.image(kiksX, midY, ensureTexture(this, 'kiks', 0xd9b382, 16, 16));
+    this.kiksIcon = showArt(this.add.image(kiksX, midY, ensureTexture(this, 'kiks', 0xd9b382, 16, 16)));
     this.kiksText = addText(this, kiksX + 12, midY, '0', 14).setOrigin(0, 0.5);
-    this.gaveIcon = this.add.image(gaveX, midY, ensureTexture(this, 'gave', 0xe5383b, 20, 20)).setScale(0.8);
+    this.gaveIcon = showArt(this.add.image(gaveX, midY, ensureTexture(this, 'gave', 0xe5383b, 20, 20)), 0.8);
     this.gaveText = addText(this, gaveX + 12, midY, '0/3', 14).setOrigin(0, 0.5);
   }
 
+  // Base is the icon's size, as given to showArt.
   private pop(target: Phaser.GameObjects.Image, scale: number, base = 1) {
     this.tweens.killTweensOf(target);
-    target.setScale(base);
-    this.tweens.add({ targets: target, scale: base * scale, duration: 110, yoyo: true, ease: 'Quad.out' });
+    showArt(target, base);
+    this.tweens.add({ targets: target, scale: artScale(base * scale), duration: 110, yoyo: true, ease: 'Quad.out' });
   }
 
   // "Bane 1: Rema 1000" slides in at the start of a level, with a tip for the boss.
@@ -283,14 +285,16 @@ export class HudScene extends Phaser.Scene {
     clearTouch();
   }
 
+  // Drawn at ART_SCALE, like the art.
   private drawHeart() {
     if (this.textures.exists('heart')) return;
+    const s = ART_SCALE;
     const g = this.add.graphics();
     g.fillStyle(0xe5383b);
-    g.fillCircle(4, 5, 4).fillCircle(12, 5, 4);
-    g.fillTriangle(0, 6, 16, 6, 8, 15);
-    g.fillStyle(0xffffff, 0.7).fillRect(3, 3, 2, 2);
-    g.generateTexture('heart', HEART_SIZE, HEART_SIZE);
+    g.fillCircle(4 * s, 5 * s, 4 * s).fillCircle(12 * s, 5 * s, 4 * s);
+    g.fillTriangle(0, 6 * s, 16 * s, 6 * s, 8 * s, 15 * s);
+    g.fillStyle(0xffffff, 0.7).fillRect(3 * s, 3 * s, 2 * s, 2 * s);
+    g.generateTexture('heart', HEART_SIZE * s, HEART_SIZE * s);
     g.destroy();
   }
 }

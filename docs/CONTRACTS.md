@@ -126,12 +126,14 @@ spare `boenner` power-up.
 
 ## Tiles
 
-Each tileset is 8 tiles in a single row of 32x32 tiles, loaded as
+Each tileset is 8 tiles in a single row of 64x64 tiles (a 512x64 image, art at
+`ART_SCALE`), loaded as
 `tiles-<theme>`. The meaning of each index is fixed in `TILE` in
 `src/config.ts`: 1 top, 2 fill, 3 one-way platform, 4 hazard, 5-8 decoration
 that doesn't look solid. Until a tileset exists, the game uses the placeholder
 `tiles`. Each level's backdrop is `bg-<tileset>`. `hjem` is used only for the
-ending's backdrop `bg-hjem`.
+ending's backdrop `bg-hjem`. The maps in `public/levels/` keep 32 px tiles: the game
+draws the 64x64 tiles at half size over them.
 
 | Theme       | Look |
 | ----------- | ---- |
@@ -147,35 +149,46 @@ missing image, and `ensureTexture(scene, key, color, width, height)` from
 `src/art.ts` does the same in code. Agent A makes the real images under these
 keys at these sizes. All art is pixel art made by scripts in `tools/art/`.
 
+Art is drawn at `ART_SCALE` (2) pixels per world unit and shown at half size, so the
+sizes below are texture pixels, twice the size in the world: Mads is a 56x56 frame and
+28x28 in the world. The canvas is 1280x720 and every camera zooms by `RENDER_SCALE` (2),
+so the world, the screens and all code keep their 640x360 units. In code, show every
+image or sprite made from a texture with `showArt` from `src/art.ts`, set arcade
+hitboxes with `setBodyBox`/`setBodyCircle` in world units, and pass world sizes to
+`ensureTexture`, which draws the placeholder at `ART_SCALE`. Draw at the full 2x
+resolution: one art pixel is half a world unit, so lines can be 1 px thin and faces
+get twice the detail. Each object keeps its size and the place of its feet in the
+frame, so hitboxes, which are set in world units, still fit.
+
 | Key | Frame size | Frames |
 | --- | ---------- | ------ |
-| `mads` | 28x28 | 0 idle, 1-4 run, 5 jump, 6 fall, 7 bark. Wears a small party hat in every frame |
-| `kaos-kat` | 40x32 | 0-3 run, 4 hiss, 5 dizzy |
-| `ansat` | 28x40 | 0-1 walk |
-| `vogn` | 40x32 | 0-1 roll |
-| `svane` | 32x32 | 0-1 walk |
-| `maage` | 28x20 | 0-1 fly |
-| `and` | 28x20 | 0-1 walk |
-| `william` | 24x48 | 0 idle, 1-2 cheer, 3 throw |
-| `frederik` | 24x40 | 0 idle, 1-2 cheer |
-| `mor` | 24x48 | 0 idle, 1-2 cheer |
-| `far` | 24x52 | 0 idle, 1-2 cheer |
-| `checkpoint` | 24x48 | 0 flag lowered, 1 Dannebrog raised |
-| `bounce` | 64x16 | 0 resting, 1 squashed |
-| `kiks`, `garnnoegle` | 16x16 | |
-| `gave` | 20x20 | |
-| `bark` | 20x20 | a white "WUF" wave, facing right |
-| `snuse-pil` | 24x24 | an arrow pointing right |
-| `powerup-lagkage`, `powerup-boenner` | 24x24 | |
-| `goal` | 32x64 | a sign or gate at the end of a level |
-| `moving-platform` | 96x16 | |
-| `flag-guirlande` | 128x24 | a string of little Dannebrog flags |
-| `dannebrog` | 24x48 | a flag on a pole |
-| `ballon` | 16x24 | |
-| `lagkage-stor` | 48x40 | a big birthday layer cake with Danish flags |
-| `bil` | 96x40 | a white car seen from the side, no number plate |
-| `tiles-<theme>` | 256x32 | see Tiles |
-| `bg-rema`, `bg-soe`, `bg-legeplads`, `bg-hjem` | 640x360 | |
+| `mads` | 56x56 | 0 idle, 1-4 run, 5 jump, 6 fall, 7 bark. Wears a small party hat in every frame |
+| `kaos-kat` | 80x64 | 0-3 run, 4 hiss, 5 dizzy |
+| `ansat` | 56x80 | 0-1 walk |
+| `vogn` | 80x64 | 0-1 roll |
+| `svane` | 64x64 | 0-1 walk |
+| `maage` | 56x40 | 0-1 fly |
+| `and` | 56x40 | 0-1 walk |
+| `william` | 48x96 | 0 idle, 1-2 cheer, 3 throw |
+| `frederik` | 48x80 | 0 idle, 1-2 cheer |
+| `mor` | 48x96 | 0 idle, 1-2 cheer |
+| `far` | 48x104 | 0 idle, 1-2 cheer |
+| `checkpoint` | 48x96 | 0 flag lowered, 1 Dannebrog raised |
+| `bounce` | 128x32 | 0 resting, 1 squashed |
+| `kiks`, `garnnoegle` | 32x32 | |
+| `gave` | 40x40 | |
+| `bark` | 40x40 | a white "WUF" wave, facing right |
+| `snuse-pil` | 48x48 | an arrow pointing right |
+| `powerup-lagkage`, `powerup-boenner` | 48x48 | |
+| `goal` | 64x128 | a sign or gate at the end of a level |
+| `moving-platform` | 192x32 | |
+| `flag-guirlande` | 256x48 | a string of little Dannebrog flags |
+| `dannebrog` | 48x96 | a flag on a pole |
+| `ballon` | 32x48 | |
+| `lagkage-stor` | 96x80 | a big birthday layer cake with Danish flags |
+| `bil` | 192x80 | a white car seen from the side, no number plate |
+| `tiles-<theme>` | 512x64 | see Tiles |
+| `bg-rema`, `bg-soe`, `bg-legeplads`, `bg-hjem` | 1280x720 | |
 
 Animations made in BootScene: `mads-idle`, `mads-run`, `mads-jump`, `mads-fall`,
 `mads-bark`, `kaos-kat-run`, `kaos-kat-hiss`, `kaos-kat-dazed`, `ansat-walk`,

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
+import { setUpCamera, setViewLeft, showArt, viewInset, viewLeft } from '../art';
 import { playMusic } from '../audio';
-import { TILE } from '../config';
+import { ART_SCALE, TILE, TILE_SIZE } from '../config';
 import { getLevelStats, saveStars } from '../features/collectibles';
 import { createLevelObjects, findLevelObject, objectProperty } from '../levelObjects';
 import { isBossLevel } from '../levels';
@@ -64,16 +65,24 @@ export class GameScene extends Phaser.Scene {
   create(data: { level: string }) {
     this.finished = false;
     this.levelName = data.level;
+    const camera = setUpCamera(this, true);
     const map = this.make.tilemap({ key: data.level });
     const tilesetName = map.tilesets[0].name;
-    const texture = `tiles-${tilesetName}`;
-    const tileset = map.addTilesetImage(tilesetName, this.textures.exists(texture) ? texture : 'tiles');
+    const texture = this.textures.exists(`tiles-${tilesetName}`) ? `tiles-${tilesetName}` : 'tiles';
+    // The level's own map, 32 px tiles, is what everything collides with and reads. It is
+    // hidden: a copy of it with the tiles' art size shows the tiles at half size on top.
+    const artTileSize = TILE_SIZE * ART_SCALE;
+    const tileset = map.addTilesetImage(tilesetName, texture, artTileSize, artTileSize);
     const ground = tileset && map.createLayer('ground', tileset);
     if (!ground) throw new Error(`Level ${data.level} needs a "ground" layer and a tileset`);
-    this.ground = ground;
+    this.ground = ground.setVisible(false);
+    this.addTileArt(data.level, texture);
 
     if (this.textures.exists(`bg-${tilesetName}`)) {
-      this.add.image(0, 0, `bg-${tilesetName}`).setOrigin(0).setScrollFactor(0).setDepth(-10);
+      // Fixed to the screen. The camera zooms around its middle, so the screen's
+      // top-left corner is not at 0, 0.
+      const inset = viewInset(camera);
+      showArt(this.add.image(inset.x, inset.y, `bg-${tilesetName}`)).setOrigin(0).setScrollFactor(0).setDepth(-10);
     }
     playMusic(this, isBossLevel(data.level) ? `music-${data.level}` : `music-${tilesetName}`);
 
@@ -90,7 +99,7 @@ export class GameScene extends Phaser.Scene {
 
     const goalPoint = findLevelObject(map, 'goal');
     this.goal.set(goalPoint.x ?? 0, goalPoint.y ?? 0);
-    const goal = this.physics.add.staticImage(goalPoint.x ?? 0, (goalPoint.y ?? 0) - 32, 'goal');
+    const goal = showArt(this.physics.add.staticImage(goalPoint.x ?? 0, (goalPoint.y ?? 0) - 32, 'goal')).refreshBody();
     this.physics.add.overlap(this.mads, goal, () => this.finishLevel());
 
     this.levelHeight = map.heightInPixels;
@@ -98,7 +107,6 @@ export class GameScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels + FALL_MARGIN * 2);
     this.physics.world.setBoundsCollision(true, true, false, false);
 
-    const camera = this.cameras.main;
     camera.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     this.setUpScrolling(map);
     if (this.isAutoscroll) {
@@ -155,6 +163,29 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  // Draws the ground with art at ART_SCALE: the same map with its tiles ART_SCALE times as
+  // big, scaled down to fit the level. Only for looks: the hidden layer does the work.
+  private addTileArt(level: string, texture: string) {
+    const key = `${level}@art`;
+    if (!this.cache.tilemap.exists(key)) {
+      const { format, data } = this.cache.tilemap.get(level);
+      const art = structuredClone(data);
+      art.tilewidth *= ART_SCALE;
+      art.tileheight *= ART_SCALE;
+      art.layers = art.layers.filter((layer: { type: string }) => layer.type === 'tilelayer');
+      for (const tileset of art.tilesets) {
+        for (const field of ['tilewidth', 'tileheight', 'imagewidth', 'imageheight', 'margin', 'spacing']) {
+          if (typeof tileset[field] === 'number') tileset[field] *= ART_SCALE;
+        }
+      }
+      this.cache.tilemap.add(key, { format, data: art });
+    }
+    const map = this.make.tilemap({ key });
+    const tileset = map.addTilesetImage(map.tilesets[0].name, texture);
+    const layer = tileset && map.createLayer('ground', tileset);
+    layer?.setScale(1 / ART_SCALE);
+  }
+
   // A map property "scrollSpeed" makes a moving level. Objects of type "scroll-speed"
   // change the speed once the middle of the screen passes them.
   private setUpScrolling(map: Phaser.Tilemaps.Tilemap) {
@@ -167,31 +198,34 @@ export class GameScene extends Phaser.Scene {
       .sort((a, b) => a.x - b.x);
   }
 
+  // scrollPosition is the left edge of the screen in the world, and the screen is
+  // camera.displayWidth wide: the camera's width is in canvas pixels.
   private placeScreenAtCheckpoint() {
-    const lastScrollX = this.physics.world.bounds.width - this.cameras.main.width;
+    const camera = this.cameras.main;
+    const lastScrollX = this.physics.world.bounds.width - camera.displayWidth;
     this.scrollPosition = Phaser.Math.Clamp(this.checkpoint.x - SCROLL_RESPAWN_LEAD, 0, lastScrollX);
-    this.cameras.main.scrollX = this.scrollPosition;
+    setViewLeft(camera, this.scrollPosition);
     this.scrollStartsAt = this.time.now + SCROLL_START_DELAY_MS;
   }
 
   private updateScrolling(delta: number) {
     if (this.time.now < this.scrollStartsAt) return;
     const camera = this.cameras.main;
-    const middle = this.scrollPosition + camera.width / 2;
+    const middle = this.scrollPosition + camera.displayWidth / 2;
     const speed = this.scrollMarks.filter((mark) => mark.x <= middle).at(-1)?.speed ?? this.baseScrollSpeed;
-    const lastScrollX = this.physics.world.bounds.width - camera.width;
+    const lastScrollX = this.physics.world.bounds.width - camera.displayWidth;
     this.scrollPosition = Math.min(lastScrollX, this.scrollPosition + (speed * delta) / 1000);
-    camera.scrollX = this.scrollPosition;
+    setViewLeft(camera, this.scrollPosition);
 
     const { body } = this.mads;
     // A mads running ahead pulls the screen along, so a jump is never stopped at the right edge.
-    const pullLine = this.scrollPosition + camera.width * SCROLL_PULL_SHARE;
+    const pullLine = this.scrollPosition + camera.displayWidth * SCROLL_PULL_SHARE;
     if (body.right > pullLine) {
       this.scrollPosition = Math.min(lastScrollX, this.scrollPosition + body.right - pullLine);
-      camera.scrollX = this.scrollPosition;
+      setViewLeft(camera, this.scrollPosition);
     }
     // Falling behind the left edge counts as caught.
-    if (body.right < camera.scrollX) this.catchMads();
+    if (body.right < viewLeft(camera)) this.catchMads();
   }
 
   private readInput(): MadsInput {

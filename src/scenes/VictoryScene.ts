@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { playMusic, playSound } from '../audio';
-import { ensureTexture } from '../art';
+import { artScale, ensureTexture, setUpCamera, showArt } from '../art';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { getSavedStars } from '../features/collectibles';
 import { LEVELS } from '../levels';
@@ -22,7 +22,8 @@ export class VictoryScene extends Phaser.Scene {
   }
 
   create() {
-    if (this.textures.exists('bg-hjem')) this.add.image(0, 0, 'bg-hjem').setOrigin(0);
+    setUpCamera(this);
+    if (this.textures.exists('bg-hjem')) showArt(this.add.image(0, 0, 'bg-hjem')).setOrigin(0);
     else this.drawHomeFallback();
     playMusic(this, 'music-fodselsdag');
 
@@ -38,18 +39,18 @@ export class VictoryScene extends Phaser.Scene {
       { key: 'mor', x: 466 },
       { key: 'william', x: 512 },
       { key: 'frederik', x: 556 },
-    ].map(({ key, x }) => this.add.sprite(x, FEET_Y, key).setOrigin(0.5, 1).setScale(2).play(`${key}-idle`));
+    ].map(({ key, x }) => this.add.sprite(x, FEET_Y, key).setOrigin(0.5, 1).setScale(artScale(2)).play(`${key}-idle`));
 
     // The birthday cake on a little table.
     const table = this.add.graphics();
     table.fillStyle(0xffffff).fillRect(340, FEET_Y - 34, 64, 6);
     table.fillStyle(COLORS.red).fillRect(340, FEET_Y - 30, 64, 4);
     table.fillStyle(0x8b5a2b).fillRect(346, FEET_Y - 28, 4, 28).fillRect(394, FEET_Y - 28, 4, 28);
-    const cake = this.add.image(372, FEET_Y - 34, ensureTexture(this, 'lagkage-stor', 0xff9eb5, 48, 40)).setOrigin(0.5, 1);
-    this.tweens.add({ targets: cake, scaleY: 1.04, duration: 500, yoyo: true, repeat: -1 });
+    const cake = showArt(this.add.image(372, FEET_Y - 34, ensureTexture(this, 'lagkage-stor', 0xff9eb5, 48, 40))).setOrigin(0.5, 1);
+    this.tweens.add({ targets: cake, scaleY: artScale(1.04), duration: 500, yoyo: true, repeat: -1 });
 
     // Mads runs in from the left.
-    const mads = this.add.sprite(-40, FEET_Y, 'mads').setOrigin(0.5, 1).setScale(2.5).play('mads-run');
+    const mads = this.add.sprite(-40, FEET_Y, 'mads').setOrigin(0.5, 1).setScale(artScale(2.5)).play('mads-run');
     this.tweens.add({
       targets: mads, x: MADS_STOP_X, duration: RUN_MS, ease: 'Sine.out',
       onComplete: () => {

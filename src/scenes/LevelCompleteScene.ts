@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { playSound } from '../audio';
-import { ensureTexture } from '../art';
+import { artScale, ensureTexture, setUpCamera, showArt } from '../art';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import type { LevelStats } from '../features/collectibles';
 import { nextLevel } from '../levels';
@@ -20,6 +20,7 @@ export class LevelCompleteScene extends Phaser.Scene {
   }
 
   create(data: { level: string; stats: LevelStats }) {
+    setUpCamera(this);
     const { level, stats } = data;
     this.leaving = false;
     const next = nextLevel(level);
@@ -40,10 +41,10 @@ export class LevelCompleteScene extends Phaser.Scene {
     card.add(addInkText(this, GAME_WIDTH / 2, y + 108, TEXT.levelClue[level] ?? '', 13, CARD.w - 120));
 
     // Mads hops for joy on the left of the card.
-    const mads = this.add.sprite(x + 36, y + 128, 'mads').setOrigin(0.5, 1).setScale(2).play('mads-idle');
+    const mads = this.add.sprite(x + 36, y + 128, 'mads').setOrigin(0.5, 1).setScale(artScale(2)).play('mads-idle');
     this.tweens.add({ targets: mads, y: mads.y - 12, duration: 260, yoyo: true, repeat: -1, ease: 'Quad.out' });
     card.add(mads);
-    const cake = this.add.image(x + CARD.w - 38, y + 128, ensureTexture(this, 'lagkage-stor', 0xff9eb5, 48, 40)).setOrigin(0.5, 1);
+    const cake = showArt(this.add.image(x + CARD.w - 38, y + 128, ensureTexture(this, 'lagkage-stor', 0xff9eb5, 48, 40))).setOrigin(0.5, 1);
     card.add(cake);
 
     // Stars light up one at a time.
@@ -61,10 +62,10 @@ export class LevelCompleteScene extends Phaser.Scene {
 
     // Biscuits and presents.
     const rowY = y + 206;
-    card.add(this.add.image(GAME_WIDTH / 2 - 90, rowY, ensureTexture(this, 'kiks', 0xd9b382, 16, 16)));
+    card.add(showArt(this.add.image(GAME_WIDTH / 2 - 90, rowY, ensureTexture(this, 'kiks', 0xd9b382, 16, 16))));
     card.add(addInkText(this, GAME_WIDTH / 2 - 78, rowY, `${TEXT.kiks}: ${stats.kiks}/${stats.kiksTotal}`, 13).setOrigin(0, 0.5));
     if (stats.gaveTotal > 0) {
-      card.add(this.add.image(GAME_WIDTH / 2 + 34, rowY, ensureTexture(this, 'gave', 0xe5383b, 20, 20)));
+      card.add(showArt(this.add.image(GAME_WIDTH / 2 + 34, rowY, ensureTexture(this, 'gave', 0xe5383b, 20, 20))));
       card.add(addInkText(this, GAME_WIDTH / 2 + 48, rowY, `${TEXT.gaver}: ${stats.gaver}/${stats.gaveTotal}`, 13).setOrigin(0, 0.5));
     }
 

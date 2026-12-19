@@ -1,6 +1,6 @@
 // Level props: registers "bounce" and "moving-platform".
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
+import { ensureTexture, showArt } from '../art';
 import { playSound } from '../audio';
 import { objectProperty, registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
@@ -24,14 +24,14 @@ function addBounce(scene: GameScene, object: TiledObject) {
   const feetY = object.y ?? 0;
   const power = Number(objectProperty<number>(object, 'power') ?? BOUNCE.power);
   const key = ensureTexture(scene, 'bounce', BOUNCE.color, BOUNCE.width, BOUNCE.height);
-  const pad = scene.physics.add.staticSprite(x, feetY - BOUNCE.height / 2, key, 0);
+  const pad = showArt(scene.physics.add.staticSprite(x, feetY - BOUNCE.height / 2, key, 0)).refreshBody();
   let releaseAt = 0;
 
   // The real art shows frame 1 while squashed. The placeholder has one frame, so it flattens.
-  const rest = () => pad.setFrame(0).setScale(1).setY(feetY - BOUNCE.height / 2);
+  const rest = () => showArt(pad.setFrame(0)).setY(feetY - BOUNCE.height / 2);
   const squash = () => {
     if (pad.texture.has('1')) pad.setFrame(1);
-    else pad.setScale(1, 0.5).setY(feetY - BOUNCE.height / 4);
+    else showArt(pad, 1, 0.5).setY(feetY - BOUNCE.height / 4);
     releaseAt = scene.time.now + BOUNCE.squashMs;
   };
 

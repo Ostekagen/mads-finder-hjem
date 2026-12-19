@@ -1,8 +1,8 @@
 // William and Frederik in the levels: registers "helper". They cheer Mads on, William
 // throws biscuits, and on the playground they sit in tyre swings that Mads can ride.
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
-import { TILE, TILE_SIZE } from '../config';
+import { ensureTexture, showArt } from '../art';
+import { ART_SCALE, TILE, TILE_SIZE } from '../config';
 import { objectProperty, registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
 import { addText } from '../ui';
@@ -65,8 +65,7 @@ function whoOf(object: TiledObject): Who {
 
 function makeBoy(scene: GameScene, who: Who, x: number, feetY: number) {
   const look = LOOKS[who];
-  const sprite = scene.add
-    .sprite(x, feetY, ensureTexture(scene, who, look.color, look.width, look.height))
+  const sprite = showArt(scene.add.sprite(x, feetY, ensureTexture(scene, who, look.color, look.width, look.height)))
     .setOrigin(0.5, 1)
     .setDepth(DEPTH);
   playIfExists(sprite, `${who}-idle`);
@@ -184,7 +183,7 @@ function addThrow(scene: GameScene, object: TiledObject) {
     scene.time.delayedCall(THROW.poseMs, () => playIfExists(boy, `${who}-idle`));
     const [fromX, fromY] = [x, feetY - THROW.handAbove];
     const toY = landing.y - 16;
-    const kiks = scene.add.image(fromX, fromY, ensureTexture(scene, 'kiks', 0xffd23f, 16, 16)).setDepth(1);
+    const kiks = showArt(scene.add.image(fromX, fromY, ensureTexture(scene, 'kiks', 0xffd23f, 16, 16))).setDepth(1);
     const flight = { t: 0 };
     scene.tweens.add({
       targets: flight,
@@ -237,14 +236,16 @@ function drawSwingFrame(scene: GameScene, left: number, right: number, beamY: nu
   }
 }
 
+// Drawn at ART_SCALE like the rest of the art. The ride sets its size in the world.
 function drawTyre(scene: GameScene, width: number, height: number) {
   const key = `daekgynge-${width}x${height}`;
   if (!scene.textures.exists(key)) {
     const g = scene.add.graphics();
-    g.fillStyle(SWING.tyreColor).fillRoundedRect(0, 0, width, height, height / 2);
-    g.fillStyle(SWING.tyreInner).fillRoundedRect(6, 4, width - 12, height - 8, (height - 8) / 2);
-    g.fillStyle(SWING.tyreColor).fillRoundedRect(12, 6, width - 24, height - 12, (height - 12) / 2);
-    g.generateTexture(key, width, height);
+    const s = ART_SCALE;
+    g.fillStyle(SWING.tyreColor).fillRoundedRect(0, 0, width * s, height * s, (height * s) / 2);
+    g.fillStyle(SWING.tyreInner).fillRoundedRect(6 * s, 4 * s, (width - 12) * s, (height - 8) * s, ((height - 8) * s) / 2);
+    g.fillStyle(SWING.tyreColor).fillRoundedRect(12 * s, 6 * s, (width - 24) * s, (height - 12) * s, ((height - 12) * s) / 2);
+    g.generateTexture(key, width * s, height * s);
     g.destroy();
   }
   return key;

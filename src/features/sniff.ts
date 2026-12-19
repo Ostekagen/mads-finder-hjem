@@ -1,7 +1,7 @@
 // Sniff (S/L, or the touch "?" button): Mads puts his nose down, and an arrow
 // near him points the way home for a few seconds. powerups.ts wires the keys.
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
+import { ensureTexture, showArt } from '../art';
 import { playSound } from '../audio';
 import { POWERUPS } from '../config';
 import type { GameScene } from '../scenes/GameScene';
@@ -41,7 +41,7 @@ export function trySniff(scene: GameScene) {
 
   const key = ensureTexture(scene, 'snuse-pil', 0xffe14d, ARROW_SIZE, ARROW_SIZE);
   state.arrow?.destroy();
-  state.arrow = scene.add.image(scene.mads.x, scene.mads.y, key).setDepth(ARROW_DEPTH).setAlpha(0);
+  state.arrow = showArt(scene.add.image(scene.mads.x, scene.mads.y, key)).setDepth(ARROW_DEPTH).setAlpha(0);
   scene.tweens.add({ targets: state.arrow, alpha: 1, duration: FADE_MS });
   placeArrow(scene, state);
 

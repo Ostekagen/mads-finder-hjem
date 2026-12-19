@@ -1,7 +1,7 @@
 // Birthday decoration: registers "decor". Flag strings, Dannebrog flags, balloons and
 // parked cars. Looks only: no physics, and drawn behind Mads and the ground.
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
+import { ensureTexture, showArt } from '../art';
 import { objectProperty, registerLevelObject } from '../levelObjects';
 
 const DEPTH = -1;
@@ -23,8 +23,7 @@ registerLevelObject('decor', (scene, object) => {
   if (!look) return;
   const x = object.x ?? 0;
   const y = object.y ?? 0;
-  const image = scene.add
-    .image(x, y, ensureTexture(scene, key, look.color, look.width, look.height))
+  const image = showArt(scene.add.image(x, y, ensureTexture(scene, key, look.color, look.width, look.height)))
     .setOrigin(0.5, 1)
     .setDepth(DEPTH);
 

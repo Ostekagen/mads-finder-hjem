@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureTexture } from '../../art';
+import { ensureTexture, setBodyBox, showArt } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
 import { onBarkHit } from './powerupAdapter';
@@ -57,10 +57,10 @@ class CatChase {
 
   constructor(private readonly scene: GameScene) {
     const { width, height } = ENEMIES.chase;
-    this.cat = scene.physics.add.sprite(0, 0, ensureTexture(scene, 'kaos-kat', CAT_COLOR, width, height));
+    this.cat = showArt(scene.physics.add.sprite(0, 0, ensureTexture(scene, 'kaos-kat', CAT_COLOR, width, height)));
     this.cat.setDepth(2);
     this.body = this.cat.body as Phaser.Physics.Arcade.Body;
-    this.body.setSize(BODY.width, BODY.height).setOffset(BODY.offsetX, BODY.offsetY);
+    setBodyBox(this.body, BODY.width, BODY.height, BODY.offsetX, BODY.offsetY);
     this.cat.disableBody(true, true);
 
     scene.physics.add.collider(this.cat, scene.ground, undefined, () => scene.time.now >= this.phasingUntil);

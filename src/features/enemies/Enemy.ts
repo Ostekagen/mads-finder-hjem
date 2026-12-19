@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureTexture } from '../../art';
+import { artScale, ensureTexture, setBodyBox, showArt } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
 import { isLanding, isStandable, levelOver, playIfExists, playSound, showDizzy } from './shared';
@@ -53,10 +53,11 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     super(scene, x, feetY - height / 2, ensureTexture(scene, kind, color, width, height));
     this.homeX = this.x;
     this.homeY = this.y;
+    showArt(this);
     scene.add.existing(this);
     scene.physics.add.existing(this);
     const { hitboxInsetX, hitboxInsetTop } = ENEMIES;
-    this.body.setSize(width - hitboxInsetX * 2, height - hitboxInsetTop).setOffset(hitboxInsetX, hitboxInsetTop);
+    setBodyBox(this.body, width - hitboxInsetX * 2, height - hitboxInsetTop, hitboxInsetX, hitboxInsetTop);
     this.body.setCollideWorldBounds(true);
     scene.physics.add.collider(this, scene.ground);
     scene.physics.add.overlap(scene.mads, this, () => this.touch());
@@ -118,7 +119,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     playSound(this.scene, 'sfx-stomp');
     this.scene.tweens.add({
       targets: this,
-      scaleY: SQUASHED_SCALE,
+      scaleY: artScale(SQUASHED_SCALE),
       y: this.y + (this.displayHeight * (1 - SQUASHED_SCALE)) / 2,
       duration: SQUASHED_MS,
     });
