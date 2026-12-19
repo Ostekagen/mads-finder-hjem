@@ -2,19 +2,28 @@
 <html lang="da">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#c8102e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mads Finder Hjem" />
     <title>Mads Finder Hjem</title>
     <style>
       html, body { margin: 0; height: 100%; background: #1d2030; overflow: hidden; }
+      body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
       #game { width: 100%; height: 100%; }
-      #rotate { display: none; position: fixed; inset: 0; align-items: center; justify-content: center;
-        background: #1d2030; color: #fff; font: 20px monospace; text-align: center; padding: 16px; }
+      #rotate { display: none; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; background: #c8102e; color: #fff; font: bold 22px "Trebuchet MS", Verdana, sans-serif;
+        text-align: center; padding: 24px; }
+      #rotate::before { content: "📱 ↻"; font-size: 56px; }
       @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
     </style>
   </head>
   <body>
     <div id="game"></div>
-    <div id="rotate">Vend skærmen på langs for at spille</div>
+    <div id="rotate"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
