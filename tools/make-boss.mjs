@@ -28,9 +28,10 @@ l.spawn(6, G);
 l.boss(34, G);
 l.powerup('boenner', 15, G); // the spare, in case the first one is lost to a hit
 
-// The boys and the party at the sides, and bunting hanging under the decks.
-l.helper('william', 'cheer', 3, G);
-l.helper('frederik', 'cheer', WIDTH - 4, G);
+// The boys cheer close to the fight so they stay in view, with the party at the
+// sides and bunting hanging under the decks.
+l.helper('william', 'cheer', 8, G);
+l.helper('frederik', 'cheer', 26, G);
 l.decor('dannebrog', 4, G);
 l.decor('dannebrog', WIDTH - 5, G);
 l.guirlande(11, G - 3);
