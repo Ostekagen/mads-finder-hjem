@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { setBodyBox, showArt } from '../art';
 import { playSound } from '../audio';
 import { MADS, POWERUPS, PowerUpKind } from '../config';
 
@@ -28,9 +29,10 @@ export class Mads extends Phaser.Physics.Arcade.Sprite {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'mads');
+    showArt(this);
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.body.setSize(20, 26).setOffset(4, 2);
+    setBodyBox(this.body, 20, 26, 4, 2);
     this.body.setCollideWorldBounds(true);
     this.body.setMaxVelocity(MADS.runSpeed, MADS.maxFallSpeed);
   }

@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { playSound } from './audio';
+import { RENDER_SCALE } from './config';
 
 const FONT = '"Trebuchet MS", Verdana, "Segoe UI", sans-serif';
-const TEXT_RESOLUTION = 3;
+// Text is drawn at the canvas' own resolution, one texture pixel per canvas pixel.
+const TEXT_RESOLUTION = RENDER_SCALE;
 const MUTE_KEY = 'mads-finder-hjem-mute';
 
 export const COLORS = {

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ensureTexture } from '../../art';
+import { ensureTexture, setBodyBox, showArt } from '../../art';
 import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
 import { hasPowerUpWaiting, spawnPowerUp } from '../powerups';
@@ -61,8 +61,8 @@ export class CatBoss extends Phaser.Physics.Arcade.Sprite {
     super(scene, x, feetY, ensureTexture(scene, 'kaos-kat', CAT_COLOR, width, height));
     scene.add.existing(this);
     scene.physics.add.existing(this);
-    this.setScale(ENEMIES.boss.scale).setDepth(2);
-    this.body.setSize(BODY.width, BODY.height).setOffset(BODY.offsetX, BODY.offsetY);
+    showArt(this, ENEMIES.boss.scale).setDepth(2);
+    setBodyBox(this.body, BODY.width, BODY.height, BODY.offsetX, BODY.offsetY);
     this.body.setAllowGravity(false).setImmovable(true);
     scene.physics.add.overlap(scene.mads, this, () => this.touch());
 

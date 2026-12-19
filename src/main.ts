@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { MADS, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { MADS, GAME_HEIGHT, GAME_WIDTH, RENDER_SCALE } from './config';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
@@ -15,8 +15,9 @@ const REFIT_DELAY_MS = 300;
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  // Twice the pixels of the 640x360 world, so the art shows its detail. See setUpCamera.
+  width: GAME_WIDTH * RENDER_SCALE,
+  height: GAME_HEIGHT * RENDER_SCALE,
   backgroundColor: '#8fd3f4',
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },

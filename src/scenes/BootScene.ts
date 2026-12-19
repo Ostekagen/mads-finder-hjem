@@ -1,44 +1,46 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH, TILESET_COLUMNS, TILE_SIZE } from '../config';
+import { setUpCamera } from '../art';
+import { ART_SCALE, GAME_HEIGHT, GAME_WIDTH, TILESET_COLUMNS, TILE_SIZE } from '../config';
 import { LEVELS } from '../levels';
 
 // Every asset the game loads. Names, sizes and frames are fixed in docs/CONTRACTS.md, so
 // agents can use a key before its art exists. A missing file becomes a plain placeholder.
 // A spritesheet keeps the plain key, so a sprite made with just that key shows frame 0.
+// Sizes are texture pixels: art is drawn at ART_SCALE (2x) and shown at half size.
 const SPRITESHEETS: [key: string, width: number, height: number, color: number][] = [
-  ['mads', 28, 28, 0xc68642],
-  ['kaos-kat', 40, 32, 0xe8742a],
-  ['ansat', 28, 40, 0x1f4e9c],
-  ['vogn', 40, 32, 0xb8bcc4],
-  ['svane', 32, 32, 0xf4f4f4],
-  ['maage', 28, 20, 0xdfe6ee],
-  ['and', 28, 20, 0x5b8c3a],
-  ['william', 24, 48, 0x1d2b4f],
-  ['frederik', 24, 40, 0x1d2b4f],
-  ['mor', 24, 48, 0x2b2b33],
-  ['far', 24, 52, 0x1d2b4f],
-  ['checkpoint', 24, 48, 0xc8102e],
-  ['bounce', 64, 16, 0x3a3a3a],
+  ['mads', 56, 56, 0xc68642],
+  ['kaos-kat', 80, 64, 0xe8742a],
+  ['ansat', 56, 80, 0x1f4e9c],
+  ['vogn', 80, 64, 0xb8bcc4],
+  ['svane', 64, 64, 0xf4f4f4],
+  ['maage', 56, 40, 0xdfe6ee],
+  ['and', 56, 40, 0x5b8c3a],
+  ['william', 48, 96, 0x1d2b4f],
+  ['frederik', 48, 80, 0x1d2b4f],
+  ['mor', 48, 96, 0x2b2b33],
+  ['far', 48, 104, 0x1d2b4f],
+  ['checkpoint', 48, 96, 0xc8102e],
+  ['bounce', 128, 32, 0x3a3a3a],
 ];
 
 const IMAGES: [key: string, width: number, height: number, color: number][] = [
-  ['kiks', 16, 16, 0xd9b382],
-  ['gave', 20, 20, 0xe5383b],
-  ['goal', 32, 64, 0xffe14d],
-  ['garnnoegle', 16, 16, 0xd64545],
-  ['bark', 20, 20, 0xffffff],
-  ['snuse-pil', 24, 24, 0xffe14d],
-  ['powerup-lagkage', 24, 24, 0xff9eb5],
-  ['powerup-boenner', 24, 24, 0x9bc53d],
-  ['moving-platform', 96, 16, 0x8b5a2b],
-  ['flag-guirlande', 128, 24, 0xc8102e],
-  ['dannebrog', 24, 48, 0xc8102e],
-  ['ballon', 16, 24, 0xe5383b],
-  ['lagkage-stor', 48, 40, 0xff9eb5],
-  ['bil', 96, 40, 0xf4f4f4],
+  ['kiks', 32, 32, 0xd9b382],
+  ['gave', 40, 40, 0xe5383b],
+  ['goal', 64, 128, 0xffe14d],
+  ['garnnoegle', 32, 32, 0xd64545],
+  ['bark', 40, 40, 0xffffff],
+  ['snuse-pil', 48, 48, 0xffe14d],
+  ['powerup-lagkage', 48, 48, 0xff9eb5],
+  ['powerup-boenner', 48, 48, 0x9bc53d],
+  ['moving-platform', 192, 32, 0x8b5a2b],
+  ['flag-guirlande', 256, 48, 0xc8102e],
+  ['dannebrog', 48, 96, 0xc8102e],
+  ['ballon', 32, 48, 0xe5383b],
+  ['lagkage-stor', 96, 80, 0xff9eb5],
+  ['bil', 192, 80, 0xf4f4f4],
 ];
 
-// Each theme has tiles-<theme>.png (8 tiles of 32x32 in a row) and bg-<theme>.png (640x360).
+// Each theme has tiles-<theme>.png (8 tiles of 64x64 in a row) and bg-<theme>.png (1280x720).
 const THEMES = ['rema', 'soe', 'legeplads', 'hjem'];
 
 const SOUNDS = [
@@ -79,6 +81,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload() {
+    setUpCamera(this);
     const barWidth = GAME_WIDTH / 2;
     const bar = this.add.rectangle((GAME_WIDTH - barWidth) / 2, GAME_HEIGHT / 2, 1, 12, 0xffe14d).setOrigin(0, 0.5);
     this.load.on('progress', (progress: number) => { bar.width = Math.max(1, barWidth * progress); });
@@ -117,25 +120,27 @@ export class BootScene extends Phaser.Scene {
       if (this.textures.exists(key)) continue;
       const g = this.add.graphics();
       g.fillStyle(color).fillRect(0, 0, width, height);
-      g.lineStyle(1, 0x000000, 0.4).strokeRect(0.5, 0.5, width - 1, height - 1);
+      g.lineStyle(ART_SCALE, 0x000000, 0.4).strokeRect(ART_SCALE / 2, ART_SCALE / 2, width - ART_SCALE, height - ART_SCALE);
       g.generateTexture(key, width, height);
       g.destroy();
     }
   }
 
-  // Tiles for themes that have no tileset yet.
+  // Tiles for themes that have no tileset yet, drawn at ART_SCALE like real tiles.
   private drawTiles() {
+    const t = TILE_SIZE * ART_SCALE;
+    const px = ART_SCALE;
     const g = this.add.graphics();
     // Tile 1: grass-topped ground.
-    g.fillStyle(0x8a5a33).fillRect(0, 0, TILE_SIZE, TILE_SIZE);
-    g.fillStyle(0x5fb548).fillRect(0, 0, TILE_SIZE, 8);
+    g.fillStyle(0x8a5a33).fillRect(0, 0, t, t);
+    g.fillStyle(0x5fb548).fillRect(0, 0, t, 8 * px);
     // Tile 2: plain ground.
-    g.fillStyle(0x8a5a33).fillRect(TILE_SIZE, 0, TILE_SIZE, TILE_SIZE);
+    g.fillStyle(0x8a5a33).fillRect(t, 0, t, t);
     // Tile 3: one-way platform.
-    g.fillStyle(0xc99a5b).fillRect(TILE_SIZE * 2, 0, TILE_SIZE, 10);
+    g.fillStyle(0xc99a5b).fillRect(t * 2, 0, t, 10 * px);
     // Tile 4: hazard.
-    g.fillStyle(0xb8bcc4).fillTriangle(TILE_SIZE * 3, TILE_SIZE, TILE_SIZE * 3.5, 8, TILE_SIZE * 4, TILE_SIZE);
-    g.generateTexture('tiles', TILE_SIZE * TILESET_COLUMNS, TILE_SIZE);
+    g.fillStyle(0xb8bcc4).fillTriangle(t * 3, t, t * 3.5, 8 * px, t * 4, t);
+    g.generateTexture('tiles', t * TILESET_COLUMNS, t);
     g.destroy();
   }
 }

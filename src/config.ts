@@ -1,6 +1,12 @@
+// The game world and the screens are laid out in these units: 640x360 fills the screen.
 export const GAME_WIDTH = 640;
 export const GAME_HEIGHT = 360;
 export const TILE_SIZE = 32;
+// The canvas has this many pixels per world unit, so it is 1280x720. Every camera zooms by it.
+export const RENDER_SCALE = 2;
+// All art is drawn at this many pixels per world unit and shown at 1/ART_SCALE size,
+// so Mads is a 56x56 picture that is 28x28 in the world. See src/art.ts.
+export const ART_SCALE = 2;
 
 // Every tileset is 8 tiles in one row, with these meanings. Tiles 5-8 are decoration.
 export const TILE = { top: 1, fill: 2, oneWay: 3, hazard: 4 };

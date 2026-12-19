@@ -1,6 +1,6 @@
 // Dog biscuits, hidden presents and checkpoints: registers "kiks", "gave" and "checkpoint".
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
+import { artScale, ensureTexture, showArt } from '../art';
 import { playSound } from '../audio';
 import { registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
@@ -72,7 +72,7 @@ export function addKiks(scene: GameScene, x: number, y: number) {
   state.kiks ??= collectibleGroup(scene, () => collectKiks(scene, state.stats));
   const key = ensureTexture(scene, 'kiks', 0xffd23f, 16, 16);
   state.stats.kiksTotal += 1;
-  return state.kiks.create(x, y - 8, key) as Phaser.Physics.Arcade.Sprite;
+  return showArt(state.kiks.create(x, y - 8, key) as Phaser.Physics.Arcade.Sprite).refreshBody();
 }
 
 registerLevelObject('kiks', (scene, object) => {
@@ -83,7 +83,7 @@ registerLevelObject('gave', (scene, object) => {
   const state = levelState(scene);
   state.gaver ??= collectibleGroup(scene, () => collectGave(scene, state.stats));
   const key = ensureTexture(scene, 'gave', 0xe5383b, 20, 20);
-  state.gaver.create(object.x ?? 0, (object.y ?? 0) - 10, key);
+  showArt(state.gaver.create(object.x ?? 0, (object.y ?? 0) - 10, key) as Phaser.Physics.Arcade.Sprite).refreshBody();
   state.stats.gaveTotal += 1;
 });
 
@@ -91,14 +91,14 @@ registerLevelObject('checkpoint', (scene, object) => {
   const x = object.x ?? 0;
   const feetY = object.y ?? 0;
   const key = ensureTexture(scene, 'checkpoint', 0xc8c8c8, 24, 48);
-  const flag = scene.physics.add.staticImage(x, feetY - 24, key);
+  const flag = showArt(scene.physics.add.staticImage(x, feetY - 24, key)).refreshBody();
   const overlap = scene.physics.add.overlap(scene.mads, flag, () => {
     overlap.destroy();
     scene.setCheckpoint(x, feetY);
     // The real art has a second frame for reached. The placeholder is tinted.
     if (flag.texture.has('1')) flag.setFrame(1);
     else flag.setTint(CHECKPOINT_ACTIVE_TINT);
-    scene.tweens.add({ targets: flag, scaleX: 1.25, scaleY: 1.25, duration: 120, yoyo: true });
+    scene.tweens.add({ targets: flag, scaleX: artScale(1.25), scaleY: artScale(1.25), duration: 120, yoyo: true });
     playSound(scene, 'sfx-checkpoint');
   });
 });

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
+import { artScale, setUpCamera, showArt } from '../art';
 import { playMusic, playSound } from '../audio';
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { ART_SCALE, GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { LEVELS } from '../levels';
 import { IntroPanel, TEXT } from '../text';
 import { COLORS, addButton, addInkText, addText, drawPanel, usesTouch } from '../ui';
@@ -31,6 +32,7 @@ export class IntroScene extends Phaser.Scene {
   }
 
   create(data: { level?: string }) {
+    setUpCamera(this);
     this.level = data.level ?? LEVELS[0];
     this.panelIndex = 0;
     this.leaving = false;
@@ -144,7 +146,10 @@ export class IntroScene extends Phaser.Scene {
       // Show the lower middle of the backdrop, where the shop floor is.
       const cropX = (GAME_WIDTH - w) / 2;
       const cropY = GAME_HEIGHT - h;
-      const image = this.add.image(x - cropX, y - cropY, 'bg-rema').setOrigin(0).setCrop(cropX, cropY, w, h);
+      // The crop is in texture pixels, so ART_SCALE times the world size.
+      const image = showArt(this.add.image(x - cropX, y - cropY, 'bg-rema'))
+        .setOrigin(0)
+        .setCrop(cropX * ART_SCALE, cropY * ART_SCALE, w * ART_SCALE, h * ART_SCALE);
       this.panelLayer.add(image);
     } else {
       this.panelLayer.add(this.drawShopFallback());
@@ -184,7 +189,7 @@ export class IntroScene extends Phaser.Scene {
   }
 
   private addActor(who: Who, texture: string, x: number, animation: string, scale = 1.5) {
-    const sprite = this.add.sprite(x, FLOOR_Y, texture).setOrigin(0.5, 1).setScale(scale).play(animation);
+    const sprite = this.add.sprite(x, FLOOR_Y, texture).setOrigin(0.5, 1).setScale(artScale(scale)).play(animation);
     this.panelLayer.add(sprite);
     this.actors.set(who, sprite);
     return sprite;

@@ -4,7 +4,7 @@
 // Sniff (S/L, always available): see sniff.ts.
 // The touch WUF button barks, or farts while holding beans. The touch ? button sniffs.
 import Phaser from 'phaser';
-import { ensureTexture } from '../art';
+import { artScale, ensureTexture, showArt } from '../art';
 import { playSound } from '../audio';
 import { MADS, POWERUPS, PowerUpKind } from '../config';
 import { objectProperty, registerLevelObject } from '../levelObjects';
@@ -46,7 +46,7 @@ export function getBarks(scene: GameScene) {
 // dropped by Kaos-Katten, is gone for good once taken, and removed when Mads is caught.
 export function spawnPowerUp(scene: GameScene, kind: PowerUpKind, x: number, feetY: number, respawns = true) {
   const key = ensureTexture(scene, `powerup-${kind}`, POWERUPS.colors[kind], PICK_UP_SIZE, PICK_UP_SIZE);
-  const image = scene.physics.add.staticImage(x, feetY - PICK_UP_SIZE / 2, key);
+  const image = showArt(scene.physics.add.staticImage(x, feetY - PICK_UP_SIZE / 2, key)).refreshBody();
   const pickUp = { image, respawns };
   stateOf(scene).pickUps.push(pickUp);
   scene.tweens.add({
@@ -125,10 +125,10 @@ function bark(scene: GameScene, barks: Phaser.Physics.Arcade.Group) {
   const direction = mads.flipX ? -1 : 1;
   const key = ensureTexture(scene, 'bark', 0xffffff, BARK_SIZE, BARK_SIZE);
   const wave: Phaser.Physics.Arcade.Image = barks.create(mads.x + direction * BARK_SIZE, mads.y - 2, key);
-  wave.setFlipX(direction < 0).setDepth(BARK_DEPTH).setScale(0.7);
+  showArt(wave, 0.7).setFlipX(direction < 0).setDepth(BARK_DEPTH);
   (wave.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
   wave.setVelocityX(direction * MADS.barkSpeed);
-  scene.tweens.add({ targets: wave, scale: 1.5, duration: MADS.barkLifeMs, ease: 'Quad.easeOut' });
+  scene.tweens.add({ targets: wave, scale: artScale(1.5), duration: MADS.barkLifeMs, ease: 'Quad.easeOut' });
   scene.tweens.add({ targets: wave, alpha: 0, delay: MADS.barkLifeMs * 0.6, duration: MADS.barkLifeMs * 0.4 });
   scene.time.delayedCall(MADS.barkLifeMs, () => wave.destroy());
   mads.showBark();
