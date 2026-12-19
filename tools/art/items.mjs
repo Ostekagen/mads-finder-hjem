@@ -1,514 +1,322 @@
-// Pickups, level furniture and power-up badges.
-import { Canvas, PALETTE } from './lib.mjs';
+// Pick-ups, props and party decorations.
+import { Canvas, FLAG_RED, PALETTE, dannebrog, text } from './lib.mjs';
+
+const { K, W } = PALETTE;
 
 function sprite(width, height, grid, x = 0, y = 0) {
   return new Canvas(width, height).stamp(grid, x, y).outline();
 }
 
-export const cleaver = sprite(16, 16, [
-  '..................',
-  '.WMMMMMMMMA.......',
-  '.WMMMMMDDMA.......',
-  '.WMMMMMDDMA.......',
-  '.WMMMMMMMMANNNNNn.',
-  '.WMMMMMMMMAnNNNNn.',
-  '.WMMMMMMMMA.......',
-  '.WMMMMMMMMA.......',
-  '.WAAAAAAAAA.......',
-], -1, 3);
+// ---------------------------------------------------------------- kiks 16x16
+// Mads' favourite snack: a plain beige bone-shaped biscuit with two little holes.
+const BISCUIT = 0xe6c690;
+const BISCUIT_LIGHT = 0xf4dcae;
+const BISCUIT_SHADE = 0xc49a62;
 
-export const egg = sprite(16, 16, [
-  '......WWW.......',
-  '.....WWWWW......',
-  '....WWWWWWw.....',
-  '...WWWWWWWWw....',
-  '...WWWWWWWWw....',
-  '..WWWWWWWWWwS...',
-  '..WWWWWWWWWws...',
-  '..WWWWWWWWwws...',
-  '..wWWWWWWWwss...',
-  '...wWWWWwwss....',
-  '....wwwwsss.....',
-  '.....sssss......',
-], 0, 2);
+const KIKS = [
+  '.ll........ll.',
+  'lbbl......lbbl',
+  'bbbbllllllbbbb',
+  '.bbbbbbbbbbbb.',
+  '..bobbbbbbob..',
+  '..bbbbbbbbbb..',
+  '.bbbbbbbbbbbs.',
+  'bbbbssssssbbbs',
+  'bbbs......sbbs',
+  '.ss........ss.',
+]
 
-export const corn = sprite(16, 16, [
-  '.........YY.....',
-  '........YYYY....',
-  '.......YZYZY....',
-  '......YYZYZYY...',
-  '......ZYZYZYZ...',
-  '.....GYYZYZYg...',
-  '....LGGYZYZGg...',
-  '....LGGYYZGGg...',
-  '.....LGGYGGg....',
-  '.....LLGGGgg....',
-  '......LGGgg.....',
-  '.......GGg......',
-  '.......gg.......',
-], 0, 1);
+export const kiks = (() => {
+  const frame = new Canvas(16, 16);
+  const colors = { b: BISCUIT, l: BISCUIT_LIGHT, s: BISCUIT_SHADE, o: 0x7a5a3a };
+  KIKS.forEach((row, y) => [...row].forEach((char, x) => colors[char] && frame.set(x + 1, y + 3, colors[char])));
+  return frame.outline();
+})();
 
-export const goldenEgg = sprite(20, 24, [
-  '................W...',
-  '.......QQQQ....WWW..',
-  '......QQQQQQ....W...',
-  '.....QQZZZZZZ.......',
-  '....QQZZZZZZZZ......',
-  '....QZZZZZZZZZz.....',
-  '...QQZZZZZZZZZZz....',
-  '...QZZZZZZZZZZZz....',
-  '..QQZZZZZZZZZZZzz...',
-  '..QZZZZZZZZZZZZZz...',
-  '..QZZZZZZZZZZZZZz...',
-  '..ZZZZZZZZZZZZZzz...',
-  '..ZZZZZZZZZZZZZzz...',
-  '..ZZZZZZZZZZZZzzz...',
-  '..zZZZZZZZZZZZzzz...',
-  '...zZZZZZZZZZzzz....',
-  '...zzZZZZZZZzzzz....',
-  '....zzzzzzzzzzz.....',
-  '.....zzzzzzzzz......',
-  '.......zzzzz........',
-], 0, 2);
+// ---------------------------------------------------------------- garnnoegle 16x16
+export const garnnoegle = (() => {
+  const frame = new Canvas(16, 16);
+  frame.ellipse(7.5, 7.5, 6, 6, 0xe0457b);
+  for (const [x0, y0, x1, y1] of [[3, 4, 10, 12], [5, 2, 13, 8], [2, 8, 8, 13], [6, 3, 12, 11]]) frame.line(x0, y0, x1, y1, 0.4, 0xff8fb4);
+  frame.line(3, 10, 11, 3, 0.4, 0xb02a5c);
+  // A loose strand.
+  frame.line(12, 12, 14, 14, 0.4, 0xe0457b);
+  frame.set(14, 13, 0xe0457b);
+  return frame.outline();
+})();
 
-const POST = Array(44).fill('NNt');
-const STONE = ['...aAAAAAa....', '..AAAAAAAAAa..', '.AAAAAAAAAAAa.'];
-const FLAG_DOWN = [
-  'sss.....',
-  'sssss...',
-  'ssssSS..',
-  'ssssS...',
-  'sssS....',
-  'sSS.....',
-  'SS......',
-  'sS......',
-  'sS......',
-  'sS......',
-];
-const FLAG_UP = [
-  'RRRRRRRRRRRRRR.',
-  'RRRRRRRRRRRRRRR',
-  'RRRRRYYRRRRRRR.',
-  'RRRYYYYYYRRRRR.',
-  'RRRRYYYYRRRRRRR',
-  'RRRRYRRYRRRRRR.',
-  'rrrrrrrrrrrrrr.',
+// ---------------------------------------------------------------- gave 20x20
+// A hidden birthday present: red paper with a white ribbon, like the flag.
+export const gave = (() => {
+  const frame = new Canvas(20, 20);
+  frame.rect(2, 8, 16, 10, FLAG_RED);
+  frame.rect(1, 6, 18, 3, 0xe0283f);
+  frame.rect(14, 9, 4, 9, 0xa00c24);
+  frame.rect(8, 6, 3, 12, W);
+  frame.rect(1, 9, 18, 1, 0xa00c24);
+  // Bow.
+  frame.ellipse(6.5, 4, 3, 2, W);
+  frame.ellipse(12.5, 4, 3, 2, W);
+  frame.rect(8, 3, 3, 3, PALETTE.s);
+  frame.set(6, 4, PALETTE.s);
+  frame.set(13, 4, PALETTE.s);
+  frame.set(4, 11, 0xff6a7a);
+  return frame.outline();
+})();
+
+// ---------------------------------------------------------------- bark 20x20
+// A white "WUF" wave, facing right.
+const WUF = [
+  'W...W.W..W.WWW',
+  'W...W.W..W.W..',
+  'W.W.W.W..W.WW.',
+  'WW.WW.W..W.W..',
+  'W...W..WW..W..',
 ];
 
+export const bark = (() => {
+  const frame = new Canvas(20, 20);
+  frame.stamp(WUF, 1, 8);
+  // Sound waves spreading to the right.
+  for (const [radius, reach] of [[5, 0.7], [8, 0.9]]) {
+    for (let a = -reach; a <= reach; a += 0.03) {
+      frame.set(Math.round(radius * Math.cos(a)) + 10, Math.round(radius * 1.2 * Math.sin(a)) + 10, W);
+    }
+  }
+  return frame.outline();
+})();
+
+// ---------------------------------------------------------------- snuse-pil 24x24
+// The sniff arrow: a fat yellow arrow pointing right, with a paw print on it.
+export const snusePil = (() => {
+  const frame = new Canvas(24, 24);
+  frame.rect(2, 8, 11, 8, PALETTE.Y);
+  frame.poly([[12, 2], [23, 12], [12, 22]], PALETTE.Y);
+  frame.rect(2, 14, 11, 2, PALETTE.y);
+  frame.poly([[12, 20], [21, 12], [23, 12], [12, 22]], PALETTE.y);
+  frame.rect(3, 9, 9, 1, PALETTE.Q);
+  // Paw print.
+  frame.rect(6, 12, 4, 3, PALETTE.n);
+  for (const [x, y] of [[5, 10], [7, 9], [9, 9], [11, 10]]) frame.set(x, y, PALETTE.n);
+  return frame.outline();
+})();
+
+// ---------------------------------------------------------------- power-ups 24x24
+function badge(draw) {
+  const frame = new Canvas(24, 24);
+  frame.ellipse(11.5, 11.5, 11, 11, 0xfff4c8);
+  frame.ellipse(11.5, 11.5, 10, 10, 0xffffff);
+  draw(frame);
+  return frame.outline();
+}
+
+// A slice of birthday layer cake with a little flag on top.
+export const powerupLagkage = badge((frame) => {
+  frame.poly([[4, 10], [19, 8], [19, 18], [4, 18]], 0xfff2e0);
+  frame.rect(4, 12, 15, 2, 0xe8434f); // jam
+  frame.rect(4, 15, 15, 1, 0xf4c27a); // custard
+  frame.rect(4, 17, 15, 2, 0xd9a35a); // sponge base
+  frame.poly([[4, 10], [19, 8], [19, 9], [4, 11]], 0xffffff);
+  frame.ellipse(12, 8, 2, 1.6, FLAG_RED); // strawberry
+  frame.set(12, 7, PALETTE.G);
+  frame.rect(16, 2, 1, 7, PALETTE.N);
+  dannebrog(frame, 17, 2, 5, 4);
+});
+
+// A tin of baked beans.
+export const powerupBoenner = badge((frame) => {
+  frame.rect(6, 5, 12, 15, 0xc4ccd8);
+  frame.rect(6, 5, 12, 2, 0xe4e9f1);
+  frame.rect(6, 18, 12, 2, 0x9aa3b4);
+  frame.rect(6, 8, 12, 9, PALETTE.G);
+  frame.rect(14, 8, 4, 9, PALETTE.g);
+  for (const [x, y] of [[8, 11], [10, 13], [12, 11], [9, 14], [13, 14], [11, 10]]) frame.ellipse(x, y, 1.2, 1, 0xd9741a);
+});
+
+// ---------------------------------------------------------------- checkpoint 24x48
+// A white flagpole with a gold knob. Frame 0: flag down at the foot. Frame 1: Dannebrog up.
 function checkpoint(raised) {
   const frame = new Canvas(24, 48);
-  frame.stamp(POST, 5, 2);
-  frame.rect(5, 2, 3, 1, PALETTE.Z);
-  frame.stamp(raised ? FLAG_UP : FLAG_DOWN, 8, 3);
-  frame.stamp(STONE, 0, 44);
+  frame.rect(4, 4, 2, 42, W);
+  frame.rect(5, 4, 1, 42, PALETTE.s);
+  frame.ellipse(4.5, 3, 2, 2, PALETTE.Z);
+  frame.rect(1, 44, 8, 3, 0x8b93a5);
+  frame.rect(1, 44, 8, 1, 0xb4bccb);
+  if (raised) {
+    dannebrog(frame, 6, 5, 16, 11);
+    // A little wave along the free end.
+    frame.rect(21, 5, 1, 1, -1);
+    frame.rect(21, 15, 1, 1, -1);
+    frame.rect(20, 15, 1, 1, FLAG_RED);
+  } else {
+    // Folded flag tied at the foot of the pole.
+    frame.rect(6, 34, 5, 9, FLAG_RED);
+    frame.rect(6, 37, 5, 1, W);
+    frame.rect(8, 34, 1, 9, W);
+  }
   return frame.outline();
 }
 
-// Frame 0 is waiting, frame 1 is reached.
 export const checkpointFrames = [checkpoint(false), checkpoint(true)];
 
-const GOAL_ARROW = [
-  '................G...........',
-  '................GG..........',
-  '................GGG.........',
-  '................GGGG........',
-  'LLLLLLLLLLLLLLLLLGGGG.......',
-  'LGGGGGGGGGGGGGGGGGGGGG......',
-  'LGGGGGGGGGGGGGGGGGGGGGG.....',
-  'LGGGGGGGGGGGGGGGGGGGGGGG....',
-  'gGGGGGGGGGGGGGGGGGGGGGGG....',
-  'gggggggggggggGGGGGGGGGG.....',
-  'ggggggggggggggggggggg.......',
-  '................gggg........',
-  '................ggg.........',
-  '................gg..........',
-  '................g...........',
-];
+// ---------------------------------------------------------------- bounce 64x16
+// A round garden trampoline seen from the side. Frame 1 squashed.
+function trampoline(squash) {
+  const frame = new Canvas(64, 16);
+  const matY = 4 + squash;
+  for (const x of [8, 31, 54]) frame.rect(x, 7, 2, 8, 0x5a6175);
+  frame.rect(2, 6, 60, 3, PALETTE.U);
+  frame.rect(2, 6, 60, 1, PALETTE.C);
+  frame.rect(2, 8, 60, 1, PALETTE.u);
+  // Red and white pad around the rim, the birthday colours.
+  for (let x = 2; x < 62; x += 8) frame.rect(x, 5, 4, 3, FLAG_RED);
+  for (let x = 6; x < 62; x += 8) frame.rect(x, 5, 4, 3, W);
+  // The mat sags when squashed.
+  frame.rect(6, matY, 52, 1, 0x2d2d36);
+  if (squash) frame.rect(14, matY + 1, 36, 1, 0x2d2d36);
+  return frame.outline();
+}
 
-// A way-out signpost topped by a chequered flag.
+export const bounceFrames = [trampoline(0), trampoline(3)];
+
+// ---------------------------------------------------------------- goal 32x64
+// A signpost saying HJEM, with an arrow and a Dannebrog pennant.
 export const goal = (() => {
   const frame = new Canvas(32, 64);
-  frame.stamp(Array(50).fill('NNNt'), 6, 13);
-  frame.rect(6, 3, 2, 12, PALETTE.a);
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 18; x++) {
-      frame.set(8 + x, 3 + y, (Math.floor(x / 3) + Math.floor(y / 2.67)) % 2 ? PALETTE.K : PALETTE.W);
-    }
-  }
-  frame.stamp(GOAL_ARROW, 3, 20);
-  frame.stamp(['..LLLLLLLLLLLLL.', '.GGGGGGGGGGGGGGg'], 0, 61);
+  frame.rect(14, 8, 4, 54, PALETTE.N);
+  frame.rect(14, 8, 1, 54, PALETTE.T);
+  frame.rect(10, 60, 12, 3, PALETTE.n);
+  // Pennant.
+  frame.rect(17, 1, 1, 8, PALETTE.s);
+  dannebrog(frame, 18, 1, 11, 7);
+  // Arrow sign.
+  frame.poly([[1, 16], [25, 16], [31, 23], [25, 30], [1, 30]], 0xfff4c8);
+  frame.rect(1, 28, 24, 2, 0xe0cfa0);
+  text(frame, 'hjem', 4, 19, 1, PALETTE.u);
+  // A little house picture on a second board.
+  frame.rect(6, 36, 20, 14, 0xfff4c8);
+  frame.rect(10, 42, 12, 6, 0x5a5a62);
+  frame.rect(9, 41, 14, 1, 0x2d2d36);
+  frame.rect(12, 44, 2, 4, 0x2d2d36);
+  frame.rect(16, 44, 5, 4, 0x2d2d36);
+  for (const [x, y] of [[8, 39], [24, 39]]) frame.ellipse(x, y, 1.5, 1.5, FLAG_RED);
   return frame.outline();
 })();
 
-// ------------------------------------------------------------- power-ups 24x24
-const ICONS = {
-  'egg-throw': [
-    '......WWW.....',
-    '.....WWWWW....',
-    '....WWWWWWw...',
-    '....WWWWWWw...',
-    '...WWWWWWWwS..',
-    '...WWWWWWWws..',
-    '...WWWWWWwws..',
-    'WW.wWWWWwwss..',
-    '....wwwwsss...',
-    'WWW..sssss....',
-  ],
-  'flappy-wings': [
-    '.WW.......WW..',
-    'WWWW.....WWWW.',
-    'WWWWW...WWWWW.',
-    'wWWWWW.WWWWWw.',
-    'swWWWWYWWWWws.',
-    '.swWWYYYWWws..',
-    '..swWWYWWws...',
-    '...swWWWws....',
-    '....s.w.s.....',
-  ],
-  'feather-armor': [
-    '..UUUUUUUUUU..',
-    '.UCCCCCCCCCCu.',
-    '.UCCCCCCWCCCu.',
-    '.UCCCCCWWCCCu.',
-    '.UCCCCWWWCCCu.',
-    '.UCCCWWWWCCCu.',
-    '.UCCCWWWCCCCu.',
-    '..UCWWWCCCCu..',
-    '..UCWCCCCCCu..',
-    '...UCCCCCCu...',
-    '....UCCCCu....',
-    '......uu......',
-  ],
-  'corn-rush': [
-    '.........YY...',
-    '........YZYY..',
-    '.......YZYZY..',
-    'WWWW..YZYZYZ..',
-    '.....GYZYZYg..',
-    '.WWW.GGYZYGg..',
-    '.....LGGYGg...',
-    'WWWW..LGGg....',
-    '.......gg.....',
-  ],
-  'mighty-crow': [
-    '...R.R........',
-    '..RRRRR.......',
-    '..WWWWWW...Y..',
-    '.WWWKWWWWO..Y.',
-    '.WWWWWWWOOO.Y.',
-    '.WWWWWWKKK..Y.',
-    '.WWWWWWOOO.Y..',
-    '.WWWWWWWO.....',
-    '..RWWWWW......',
-    '...WWWW.......',
-  ],
-};
-
-const BADGES = {
-  'egg-throw': [0xffb347, 0xc96a12, 0xffdca8],
-  'flappy-wings': [0x6fd0e8, 0x2f8fb0, 0xc8f0fa],
-  'feather-armor': [0xdfe7f5, 0x7f8ba5, 0xffffff],
-  'corn-rush': [0x7ad06a, 0x37894a, 0xc6f0b0],
-  'mighty-crow': [0xb57ae8, 0x6f3fb0, 0xe2c8fa],
-};
-
-function badge(kind) {
-  const [color, dark, light] = BADGES[kind];
-  const frame = new Canvas(24, 24);
-  for (let y = 0; y < 24; y++) {
-    for (let x = 0; x < 24; x++) {
-      const dx = x - 11.5;
-      const dy = y - 11.5;
-      const distance = Math.hypot(dx, dy);
-      if (distance > 11) continue;
-      const rim = distance > 9.2;
-      const glint = dist2(dx + 4, dy + 5) < 5;
-      frame.set(x, y, rim ? (dy > 2 ? dark : color) : glint ? light : color);
-    }
-  }
-  const icon = ICONS[kind];
-  frame.outline();
-  const layer = new Canvas(24, 24).stamp(icon, 5, Math.floor((24 - icon.length) / 2));
-  frame.blit(layer.outline());
-  return frame;
-}
-
-function dist2(x, y) {
-  return Math.hypot(x, y * 0.7);
-}
-
-export const powerups = Object.fromEntries(Object.keys(ICONS).map((kind) => [kind, badge(kind)]));
-
-// ============================================================ Update 1 items
-
-// A cooked sausage, thrown by the scooter butcher. 16x16.
-export const sausage = (() => {
-  const frame = new Canvas(16, 16);
-  const { N, n, T, Q, D } = PALETTE;
-  frame.line(4, 11, 11, 4, 2.6, n);
-  frame.line(4, 10, 10, 4, 2.2, N);
-  frame.line(4.5, 9, 9.5, 4, 0.8, T);
-  frame.set(6, 7, Q);
-  frame.set(7, 6, Q);
-  // Twisted ends.
-  frame.rect(1, 13, 2, 2, D);
-  frame.rect(13, 1, 2, 2, D);
-  return frame.outline();
-})();
-
-// A sturdy market crate for the boss arena. Solid all the way to its edges. 32x32.
-export const crate = (() => {
-  const frame = new Canvas(32, 32);
-  const { T, t, N, n, Q } = PALETTE;
-  frame.rect(1, 1, 30, 30, T);
-  for (const y of [9, 17, 25]) frame.rect(1, y, 30, 1, t);
-  for (const [x, y, w] of [[5, 4, 6], [17, 13, 8], [8, 21, 5], [20, 28, 6]]) frame.rect(x, y, w, 1, t);
-  frame.rect(1, 1, 30, 1, Q);
-  // Frame and diagonal brace.
-  frame.rect(1, 1, 30, 4, N).rect(1, 27, 30, 4, N);
-  frame.rect(1, 1, 4, 30, N).rect(27, 1, 4, 30, N);
-  frame.rect(1, 1, 30, 1, 0xb07a48);
-  for (let i = 0; i < 22; i++) frame.rect(5 + i, 26 - i, 2, 2, N);
-  frame.rect(1, 30, 30, 1, n).rect(30, 1, 1, 30, n);
-  for (const [x, y] of [[2, 2], [28, 2], [2, 28], [28, 28]]) frame.rect(x, y, 2, 2, 0xd7deea);
-  return frame.outline();
-})();
-
-// A striped market awning that throws the mads up. 64x16, frames: resting, squashed.
-function awning(squash) {
-  const frame = new Canvas(64, 16);
-  const { R, r, W, s } = PALETTE;
-  const top = 2 + squash;
-  const depth = 9 - squash;
-  for (let x = 1; x < 63; x++) {
-    const stripe = Math.floor((x - 1) / 8) % 2 === 0;
-    const dome = Math.round(Math.sin(((x - 1) / 61) * Math.PI) * (squash ? 0 : 1.5));
-    const y = top - dome;
-    frame.rect(x, y, 1, depth + dome, stripe ? R : W);
-    frame.set(x, y, stripe ? 0xff8a80 : 0xffffff);
-    // Scalloped hem.
-    const scallop = Math.round(Math.sin((((x - 1) % 8) / 8) * Math.PI) * 3);
-    frame.rect(x, top + depth, 1, scallop, stripe ? r : s);
-    // A soft fold shadow under the domed top.
-    frame.set(x, top + depth - 2, stripe ? r : s);
-  }
-  return frame.outline();
-}
-
-export const bounceFrames = [awning(0), awning(3)];
-
-// A wooden pallet slung under a crane: planks on top, blocks and steel straps below. 96x16.
+// ---------------------------------------------------------------- moving-platform 96x16
+// A floating wooden raft-like plank with red and white bunting along its edge.
 export const movingPlatform = (() => {
   const frame = new Canvas(96, 16);
-  const { T, t, N, n, A, a, M, Y, D } = PALETTE;
-  frame.rect(0, 0, 96, 6, T);
-  frame.rect(0, 0, 96, 1, 0xe2b57c);
-  for (let x = 0; x < 96; x += 16) frame.rect(x, 0, 1, 6, N);
-  for (const [x, w] of [[3, 7], [20, 9], [37, 5], [52, 8], [70, 6], [84, 7]]) frame.rect(x, 3, w, 1, t);
-  frame.rect(0, 6, 96, 1, n);
-  for (const x of [2, 42, 82]) {
-    frame.rect(x, 7, 12, 5, N);
-    frame.rect(x, 7, 12, 1, n);
+  frame.rect(1, 1, 94, 8, PALETTE.T);
+  frame.rect(1, 1, 94, 2, 0xdcae74);
+  frame.rect(1, 8, 94, 1, PALETTE.t);
+  for (let x = 1; x < 95; x += 16) {
+    frame.rect(x, 1, 1, 8, PALETTE.t);
+    frame.set(x + 3, 4, PALETTE.n);
+    frame.set(x + 12, 4, PALETTE.n);
   }
-  frame.rect(0, 12, 96, 3, T);
-  frame.rect(0, 14, 96, 1, t);
-  // Steel lifting straps with shackle rings, where the crane cables hook on.
-  for (const x of [10, 82]) {
-    frame.rect(x, 0, 4, 15, A);
-    frame.rect(x, 0, 1, 15, M);
-    frame.rect(x + 3, 0, 1, 15, a);
-    frame.rect(x + 1, 2, 2, 2, D);
+  for (let x = 2; x < 94; x += 8) {
+    const color = (x / 8) % 2 < 1 ? FLAG_RED : W;
+    frame.poly([[x, 9], [x + 6, 9], [x + 3, 14]], color);
   }
-  // Hazard-striped ends so the edge reads while it moves.
-  for (const x of [0, 93]) {
-    for (let y = 0; y < 6; y++) frame.rect(x, y, 3, 1, y % 4 < 2 ? Y : D);
+  return frame.outline();
+})();
+
+// ---------------------------------------------------------------- party decorations
+// flag-guirlande 128x24: a string of little Dannebrog flags sagging between two ends.
+export const flagGuirlande = (() => {
+  const frame = new Canvas(128, 24);
+  const sag = (x) => 2 + Math.round(8 * Math.sin((x / 127) * Math.PI));
+  for (let x = 0; x < 128; x++) frame.set(x, sag(x), 0x5a4a40);
+  for (let x = 6; x < 124; x += 13) {
+    const y = sag(x + 4) + 1;
+    dannebrog(frame, x, y, 9, 7);
+    frame.rect(x, y - 1, 9, 1, 0x5a4a40);
   }
   return frame;
 })();
 
-// ------------------------------------------------------------- hats 20x14
-// Drawn to sit on the mads's head facing right. Each hat's bottom-centre goes on the top of the
-// head: mads frame pixel (19, 6), so 5 px right of the frame centre and 22 px above its feet.
-function hat(grid) {
-  return new Canvas(20, 14).stamp(grid, 1, 13 - grid.length).outline();
-}
+// dannebrog 24x48: a flag on a pole.
+export const dannebrogPole = (() => {
+  const frame = new Canvas(24, 48);
+  frame.rect(2, 4, 2, 43, W);
+  frame.rect(3, 4, 1, 43, PALETTE.s);
+  frame.ellipse(2.5, 3, 2, 2, PALETTE.Z);
+  dannebrog(frame, 4, 5, 18, 13);
+  // Wave: notch the flag's edges.
+  for (const [x, y] of [[10, 5], [11, 5], [16, 17], [17, 17], [21, 5]]) frame.set(x, y, -1);
+  for (const [x, y] of [[10, 18], [11, 18], [21, 18]]) frame.set(x, y, FLAG_RED);
+  return frame.outline();
+})();
 
-export const hats = {
-  straw: hat([
-    '......yYYYYYy.....',
-    '.....yYQYYYYYy....',
-    '.....YYYYYyYYY....',
-    '.....YyYYYYYyY....',
-    '.....RRRRRRRRR....',
-    '.....rrrrrrrrr....',
-    '.yYYYYQYYYYYYQYYy.',
-    'yYYQYYYYyYYYYYYYYy',
-    '.yyyyyyyyyyyyyyyy.',
-  ]),
-  pirate: hat([
-    '.......DDDD.......',
-    '.....DDDDDDDD.....',
-    'D...DDDDWWDDDD...D',
-    'DD.DDDDWWWWDDDD.DD',
-    'DDDDDDDWKWKDDDDDDD',
-    'DDDDDDDDWWWDDDDDDD',
-    '.DDDDDDDDDDDDDDDD.',
-    '.ZZDDDDDDDDDDDDZZ.',
-    '...ZZZZZZZZZZZZ...',
-  ]),
-  crown: hat([
-    '..Q.....Q.....Q...',
-    '.QZQ...QZQ...QZQ..',
-    '..Z.Q..ZZZ..Q.Z...',
-    '..ZZZ..ZZZ..ZZZ...',
-    '..ZZZZZZZZZZZZZ...',
-    '..ZZRZZZUZZZRZZ...',
-    '..ZRRRZUUUZRRRZ...',
-    '..ZZRZZZUZZZRZZ...',
-    '..zzzzzzzzzzzzz...',
-  ]),
-};
+// ballon 16x24
+export const ballon = (() => {
+  const frame = new Canvas(16, 24);
+  frame.ellipse(7.5, 7.5, 6, 7, 0xe8303f);
+  frame.ellipse(5, 4.5, 1.5, 2, 0xff8a94);
+  frame.set(4, 3, W);
+  frame.rect(7, 14, 2, 2, 0xb81c2c);
+  for (let y = 16; y < 23; y++) frame.set(8 + (y % 4 < 2 ? 0 : 1), y, 0x5a5a62);
+  return frame.outline();
+})();
 
-// ------------------------------------------------------------- shop icons 32x32
-function shopBadge([color, dark, light], draw) {
-  const frame = new Canvas(32, 32);
-  for (let y = 0; y < 32; y++) {
-    for (let x = 0; x < 32; x++) {
-      const dx = x - 15.5;
-      const dy = y - 15.5;
-      const distance = Math.hypot(dx, dy);
-      if (distance > 15) continue;
-      const rim = distance > 12.8;
-      const glint = Math.hypot(dx + 6, (dy + 7) * 0.7) < 6;
-      frame.set(x, y, rim ? (dy > 3 ? dark : color) : glint ? light : color);
-    }
+// lagkage-stor 48x40: a big birthday layer cake with Danish flags, candles and strawberries.
+export const lagkageStor = (() => {
+  const frame = new Canvas(48, 40);
+  // Plate.
+  frame.ellipse(23.5, 36, 22, 2.5, 0xe4e9f1);
+  frame.rect(2, 36, 44, 1, 0xb4bccb);
+  // Cake layers.
+  frame.rect(5, 18, 38, 17, 0xfff2e0);
+  frame.rect(5, 23, 38, 2, 0xe8434f);
+  frame.rect(5, 29, 38, 2, 0xf4c27a);
+  frame.rect(5, 33, 38, 2, 0xd9a35a);
+  frame.rect(36, 18, 7, 17, 0xf0dcc4);
+  // Cream top with dollops.
+  frame.rect(4, 16, 40, 3, W);
+  for (let x = 6; x < 43; x += 5) frame.ellipse(x, 16, 2, 1.5, W);
+  for (let x = 8; x < 42; x += 8) frame.ellipse(x, 14, 1.8, 1.8, FLAG_RED);
+  // Candles.
+  for (const x of [15, 23, 31]) {
+    frame.rect(x, 7, 2, 7, x === 23 ? PALETTE.U : PALETTE.Y);
+    frame.rect(x, 9, 2, 1, W);
+    frame.rect(x, 4, 2, 2, PALETTE.O);
+    frame.set(x, 3, PALETTE.Y);
   }
-  frame.outline();
-  const icon = new Canvas(32, 32);
-  draw(icon);
-  return frame.blit(icon.outline());
-}
-
-function heartShape(canvas, cx, cy, size, color) {
-  canvas.ellipse(cx - size * 0.5, cy - size * 0.2, size * 0.55, size * 0.55, color);
-  canvas.ellipse(cx + size * 0.5, cy - size * 0.2, size * 0.55, size * 0.55, color);
-  for (let row = 0; row <= size * 1.1; row++) {
-    const half = size * 1.05 - row;
-    canvas.rect(Math.round(cx - half), Math.round(cy + row - size * 0.1), Math.round(half * 2), 1, color);
+  // Flags on sticks at each end.
+  for (const x of [7, 38]) {
+    frame.rect(x, 2, 1, 13, PALETTE.N);
+    dannebrog(frame, x + 1, 2, 7, 5);
   }
-}
+  return frame.outline();
+})();
 
-const SMALL_CORN = [
-  '...YY..',
-  '..YZYY.',
-  '..ZYZY.',
-  '.GYZYZg',
-  'LGGYZGg',
-  '.LGGGg.',
-  '..LGg..',
-  '...g...',
-];
-
-const EGG_SMALL = ['.WWW.', 'WWWWw', 'WWWWw', 'WWWws', '.wss.'];
-
-const SHOP_DRAW = {
-  'extra-heart': (icon) => {
-    const { R, r, P, W } = PALETTE;
-    heartShape(icon, 15.5, 14, 8, r);
-    heartShape(icon, 15.5, 13, 8, R);
-    icon.ellipse(11, 9, 2, 1.5, P);
-    icon.rect(14, 9, 4, 12, W);
-    icon.rect(10, 13, 12, 4, W);
-  },
-  'corn-magnet': (icon) => {
-    const { R, r, M, s } = PALETTE;
-    // Horseshoe magnet opening to the right, pulling a corn cob in.
-    for (let y = 0; y < 32; y++) {
-      for (let x = 0; x < 32; x++) {
-        const d = Math.hypot(x - 13, y - 15.5);
-        if (x <= 13 && d <= 8.5 && d >= 3.6) icon.set(x, y, y > 15 ? r : R);
-      }
-    }
-    icon.rect(13, 7, 5, 5, R).rect(13, 20, 5, 5, r);
-    icon.rect(18, 7, 3, 5, M).rect(18, 20, 3, 5, M);
-    icon.rect(18, 7, 3, 1, 0xffffff).rect(18, 20, 3, 1, 0xffffff);
-    icon.stamp(SMALL_CORN, 22, 12);
-    for (const y of [11, 21]) icon.rect(22, y, 3, 1, s);
-  },
-  'longer-powerups': (icon) => {
-    const { W, s, K, R, U, u, Y } = PALETTE;
-    icon.rect(13, 3, 6, 3, U);
-    icon.rect(15, 5, 2, 2, u);
-    icon.ellipse(15.5, 17, 10, 10, U);
-    icon.ellipse(15.5, 17, 8, 8, W);
-    icon.ellipse(16.5, 18, 7, 7, s);
-    icon.ellipse(15.5, 17, 7, 7, W);
-    for (const [x, y] of [[15, 10], [22, 17], [15, 23], [8, 17]]) icon.rect(x, y, 2, 1, K);
-    icon.rect(15, 12, 2, 6, K);
-    icon.rect(15, 16, 6, 2, R);
-    icon.rect(15, 16, 2, 2, Y);
-  },
-  'egg-basket': (icon) => {
-    const { T, t, N, n } = PALETTE;
-    // Handle.
-    for (let x = 5; x < 27; x++) {
-      const y = Math.round(16 - Math.sin(((x - 5) / 21) * Math.PI) * 11);
-      icon.rect(x, y, 1, 2, N);
-    }
-    icon.stamp(EGG_SMALL, 8, 11).stamp(EGG_SMALL, 18, 11).stamp(EGG_SMALL, 13, 9);
-    for (let row = 0; row < 11; row++) {
-      const inset = Math.floor(row / 3);
-      icon.rect(5 + inset, 15 + row, 22 - inset * 2, 1, row % 3 === 0 ? N : T);
-      for (let x = 5 + inset; x < 27 - inset; x++) if ((x + row) % 4 === 0 && row % 3) icon.set(x, 15 + row, t);
-    }
-    icon.rect(4, 15, 24, 2, n);
-    icon.rect(4, 15, 24, 1, N);
-  },
-  'feather-start': (icon) => {
-    const { W, s, S, a } = PALETTE;
-    // A big white feather laid diagonally, quill at the bottom left, with notches in its vanes.
-    const [x0, y0, x1, y1] = [7, 27, 25, 5];
-    const length = Math.hypot(x1 - x0, y1 - y0);
-    const [dx, dy] = [(x1 - x0) / length, (y1 - y0) / length];
-    for (let i = 0; i <= 120; i++) {
-      const t = i / 120;
-      if (t < 0.2) continue;
-      const px = x0 + (x1 - x0) * t;
-      const py = y0 + (y1 - y0) * t;
-      const profile = Math.sin(Math.min(1, (t - 0.2) / 0.8 * 1.1) * Math.PI) ** 0.6;
-      for (const side of [-1, 1]) {
-        const notch = (side < 0 && Math.abs(t - 0.5) < 0.04) || (side > 0 && Math.abs(t - 0.68) < 0.04);
-        const width = 6.5 * profile * (notch ? 0.35 : 1);
-        for (let w = 0; w <= width; w += 0.5) {
-          // Barbs sweep back towards the quill.
-          const bx = px + -dy * side * w - dx * w * 0.45;
-          const by = py + dx * side * w - dy * w * 0.45;
-          icon.set(Math.round(bx), Math.round(by), side < 0 ? W : 0xe9e4f2);
-        }
-      }
-    }
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60;
-      icon.set(Math.round(x0 + (x1 - x0) * t * 0.97), Math.round(y0 + (y1 - y0) * t * 0.97), t < 0.2 ? a : t < 0.6 ? S : s);
-    }
-  },
-};
-
-const SHOP_COLORS = {
-  'extra-heart': [0xffc0c4, 0xd9707e, 0xffe6e8],
-  'corn-magnet': [0x9ad6f0, 0x3f8fb8, 0xd8f2fc],
-  'longer-powerups': [0xffe08a, 0xd29a2a, 0xfff4cc],
-  'egg-basket': [0xa6e08a, 0x4f9a48, 0xdcf6c8],
-  'feather-start': [0x8f7ad8, 0x5a44a8, 0xb8a8f0],
-  'hat-straw': [0xff9f80, 0xc95a44, 0xffd6c8],
-  'hat-pirate': [0x8fd8d0, 0x3a948e, 0xd6f6f2],
-  'hat-crown': [0xc8a0f0, 0x7a4ab8, 0xeedcff],
-};
-
-for (const id of ['straw', 'pirate', 'crown']) {
-  SHOP_DRAW[`hat-${id}`] = (icon) => icon.blit(hats[id], 6, 9);
-}
-
-export const shopIcons = Object.fromEntries(
-  Object.keys(SHOP_COLORS).map((id) => [id, shopBadge(SHOP_COLORS[id], SHOP_DRAW[id])]),
-);
+// bil 96x40: the family's white car from the side. No number plate.
+export const bil = (() => {
+  const frame = new Canvas(96, 40);
+  const white = 0xf8f8fa;
+  const shade = 0xd6dbe6;
+  // Body: a low, smooth hatch.
+  frame.poly([[3, 24], [8, 18], [30, 15], [40, 6], [62, 5], [76, 14], [90, 17], [94, 23], [94, 31], [3, 31]], white);
+  frame.rect(3, 28, 91, 3, shade);
+  // Black glass roof and windows.
+  frame.poly([[34, 15], [42, 8], [61, 7], [72, 15]], 0x2d2d36);
+  frame.rect(53, 8, 2, 7, white); // pillar
+  frame.rect(44, 9, 6, 1, 0x5a6175);
+  // Door lines and handles.
+  frame.rect(53, 16, 1, 12, shade);
+  frame.rect(34, 16, 1, 11, shade);
+  frame.rect(44, 19, 4, 1, 0x9aa3b4);
+  frame.rect(62, 19, 4, 1, 0x9aa3b4);
+  // Lights.
+  frame.rect(89, 19, 4, 2, 0xfff0a0);
+  frame.rect(3, 21, 3, 3, 0xe8303f);
+  // Wheels.
+  for (const x of [20, 76]) {
+    frame.ellipse(x, 31, 7, 7, white);
+    frame.ellipse(x, 32, 6, 6, 0x2d2d36);
+    frame.ellipse(x, 32, 3.5, 3.5, 0x5a6175);
+    frame.ellipse(x, 32, 1.5, 1.5, 0x2d2d36);
+  }
+  return frame.outline();
+})();
