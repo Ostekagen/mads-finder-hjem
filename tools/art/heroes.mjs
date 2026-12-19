@@ -3,71 +3,22 @@
 import { Canvas, PALETTE } from './lib.mjs';
 
 // ---------------------------------------------------------------- mads 56x56
-// A red-fawn French bulldog seen from the side, facing right: a big square head with a flat,
-// pushed-in face, a black mask over the muzzle and round the eye, forehead wrinkles, huge
-// upright bat ears, short legs, a white chest, a black harness and a little party hat.
-const COAT = { B: PALETTE.B, b: PALETTE.b, E: PALETTE.E };
-const HARNESS = 0x24232b;
-const HARNESS_LIGHT = 0x4a4854;
+// A red-fawn French bulldog. The body is in side profile, walking right, but the head is
+// turned three-quarters towards the player so both round eyes, both huge bat ears and the
+// flat black muzzle show, like a photo of him looking up at you. The head is big, round and
+// wider than it is long; it is drawn the same in every frame. Grey-green collar with a round
+// black "king" tag, white chest, stubby tail and a little party hat between the ears.
+const MASK = PALETTE.H;
+const MASK_LIGHT = PALETTE.h;
+const NOSE = PALETTE.k;
+const EAR_RIM = PALETTE.q;
+const COLLAR = 0x7d8468;
+const COLLAR_DARK = 0x5a604a;
+const TAG = 0x1c1a20;
 
-// The ears, drawn above the skull so they can bounce on their own. Near ear on the left with
-// its pink inside showing, far ear further forward and in shade.
-const EARS = [
-  '..qqqq......qqqq.........',
-  '.qBBBBq....qbbbbq........',
-  '.qBPPBBq..qbbbbbbq.......',
-  'qBPPPPBq..qbbbbbbq.......',
-  'qBPPPPPBq.qbbbbbbbq......',
-  'qBPPpPPBq.qbbBbbbbq......',
-  'qBPPpPPBq.qbbBbbbbq......',
-  'qBPPpPPBq.qbbBbbbBq......',
-  'qBPPpPPBq.qbBBbbbBq......',
-  'qBBPpPPBq.qbBBbbBBq......',
-  '.qBPPPBBBqBBBBbbBBB......',
-  '.qBBPPBBBBBBBBBBBBB......',
-];
-
-// The skull and face: a flat face whose muzzle sticks out only a few pixels past the brow.
-const SKULL = [
-  '..BBBBBBBBBBBBBBBBB......',
-  '.BBBBBBBEEEEEEEEBBBB.....',
-  '.BBBBBBEEEEEbbbbEEBBB....',
-  'BBBBBBBBEEEbEEEEbbBBBB...',
-  'BBBBBBBBBBEEbbbbEEBBBH...',
-  'BBBBBBBBBBBBBBBBBHHHHHH..',
-  'BBBBBBBBBBBBBBBBHHheeHHkk',
-  'BBBBBBBBBBBBBBBHHeWkeHkkk',
-  'BBBBBBBBBBBBBBBHHekkeHHkk',
-  'BBBBBBBBBBBBBBBBHHeeHHHHH',
-  'bBBBBBBBBBBBBBBBBHHHHHhHH',
-  'bBBBBBBBBBBBBBBBBBHHHhHHH',
-  'bBBBBBBBBBBBBBBBBBHHHHHHH',
-  'bbBBBBBBBBBBBBBBBBBHkkkkH',
-  '.bBBBBBBBBBBBBBBBBBBHHHH.',
-  '.bbBBBBBBBBBBBBBBBBBWHH..',
-  '..bbbBBBBBBBBBBBBBBWW....',
-  '....bbbbbbbbbbbbbbbb.....',
-];
-
-// Barking: the jaw drops open, showing teeth and a pink tongue.
-const SKULL_BARK = SKULL.map((row, index) => [
-  null, null, null, null, null, null, null, null, null, null, null, null,
-  'bBBBBBBBBBBBBBBBBBHHHkkkk',
-  'bbBBBBBBBBBBBBBBBBHHkWRWR',
-  '.bBBBBBBBBBBBBBBBBBHkRRR.',
-  '.bbBBBBBBBBBBBBBBBBHkPPR.',
-  '..bbbBBBBBBBBBBBBBBWHkkk.',
-  '....bbbbbbbbbbbbbbbbbb...',
-][index] ?? row);
-
-// Falling: the eye goes round with surprise.
-const SKULL_FALL = SKULL.map((row, index) => [
-  null, null, null, null, null, null,
-  'BBBBBBBBBBBBBBBBHHhWWHHkk',
-  'BBBBBBBBBBBBBBBHHWekWHkkk',
-  'BBBBBBBBBBBBBBBHHWkkWHHkk',
-  'BBBBBBBBBBBBBBBBHHWWHHHHH',
-][index] ?? row);
+// Eyes: big, round, dark brown and shiny, with a white glint top left.
+const MADS_EYE = ['.kkkk.', 'kWWeek', 'kWWkek', 'kekkek', 'keeeek', '.kkkk.'];
+const MADS_EYE_WIDE = ['.WWWW.', 'WkkkkW', 'WkWWkW', 'WkWWkW', 'WkkkkW', '.WWWW.'];
 
 const HAT = [
   '...Y...',
@@ -80,6 +31,89 @@ const HAT = [
   '.WWRRW.',
   'RRWWRRW',
 ];
+
+// One huge bat ear, splayed outwards: straight sides and a broad rounded tip, dark-edged and
+// pinkish inside. (rx, ry) is the root, side -1 the left ear, +1 the right.
+function earOutline(half, straight, rx, ry, angle, inset = 0) {
+  const points = [[-half, 0], [-half, -straight]];
+  for (let i = 1; i < 12; i++) {
+    const a = Math.PI + (Math.PI * i) / 12;
+    points.push([Math.cos(a) * half, -straight + Math.sin(a) * half]);
+  }
+  points.push([half, -straight], [half, 0]);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return points.map(([u, v]) => [rx + u * cos - (v - inset) * sin, ry + u * sin + (v - inset) * cos]);
+}
+
+function ear(f, rx, ry, side, dy) {
+  const angle = side * 0.36;
+  const y = ry + dy;
+  f.poly(earOutline(4.6, 8.5, rx, y, angle), EAR_RIM);
+  f.poly(earOutline(3.6, 8.2, rx, y, angle, 0.2), PALETTE.b);
+  f.poly(earOutline(2.6, 6.6, rx + side * 0.3, y, angle, -0.6), PALETTE.p);
+  f.poly(earOutline(1.5, 5.2, rx + side * 0.4, y, angle, -1.2), PALETTE.P);
+}
+// The head. (hx, hy) is the middle of the face at eye level.
+function head(f, hx, hy, { mouth = 'shut', eyes = 'normal', earDy = 0 } = {}) {
+  // Ears first, so the skull covers their roots. Far apart on top of the head.
+  ear(f, hx - 7.5, hy - 4, -1, earDy);
+  ear(f, hx + 7.5, hy - 4, 1, earDy);
+  // Broad, round skull, wider than it is tall, with full cheeks.
+  f.ellipse(hx, hy + 1, 12.5, 10, PALETTE.b);
+  f.ellipse(hx, hy, 12, 9.5, PALETTE.B);
+  f.ellipse(hx - 0.5, hy - 5.5, 8, 3, PALETTE.E);
+  // Wrinkles on the domed forehead.
+  f.rect(hx - 4, hy - 7, 3, 1, PALETTE.b);
+  f.rect(hx + 1, hy - 7, 3, 1, PALETTE.b);
+  f.rect(hx - 2, hy - 5, 4, 1, PALETTE.b);
+  f.rect(hx - 1, hy - 3, 2, 1, PALETTE.b);
+  // Black mask: a short, wide muzzle right under the eyes, with heavy jowls.
+  f.ellipse(hx, hy + 5, 8.5, 4.5, MASK);
+  f.ellipse(hx - 5.5, hy + 6.5, 4, 3, MASK);
+  f.ellipse(hx + 5.5, hy + 6.5, 4, 3, MASK);
+  // The mask runs up round the eyes, with dark brows above.
+  for (const ex of [hx - 6, hx + 5]) {
+    f.ellipse(ex + (ex < hx ? 0.5 : -0.5), hy + 2, 3, 2.5, MASK);
+    f.rect(ex - 3, hy - 4, 6, 1, MASK_LIGHT);
+  }
+  // A fawn stripe between the eyes, down to the nose.
+  f.rect(hx - 1, hy - 3, 2, 3, PALETTE.B);
+  // Big black nose with nostrils and a shine.
+  f.ellipse(hx, hy + 2.5, 3.5, 2, NOSE);
+  f.rect(hx - 2, hy + 2, 1, 1, MASK_LIGHT);
+  f.rect(hx + 1, hy + 2, 1, 1, MASK_LIGHT);
+  f.rect(hx - 2, hy + 1, 4, 1, 0x6a5c66);
+  f.rect(hx - 1, hy + 1, 1, 1, 0x9a8c96);
+  // The split lip under the nose, curving out over the jowls.
+  f.rect(hx, hy + 4, 1, 2, NOSE);
+  for (const s of [-1, 1]) {
+    f.set(hx + s, hy + 6, NOSE);
+    f.set(hx + 2 * s, hy + 6, NOSE);
+    f.set(hx + 3 * s, hy + 6, NOSE);
+    f.set(hx + 4 * s, hy + 7, NOSE);
+  }
+  f.rect(hx - 6, hy + 4, 2, 1, MASK_LIGHT);
+  f.rect(hx + 4, hy + 4, 2, 1, MASK_LIGHT);
+  if (mouth === 'tongue') {
+    f.rect(hx - 1, hy + 7, 3, 2, PALETTE.P);
+    f.rect(hx, hy + 8, 1, 1, PALETTE.p);
+  } else if (mouth === 'bark') {
+    f.ellipse(hx, hy + 8.5, 4, 3, NOSE);
+    f.ellipse(hx, hy + 8.5, 3, 2, PALETTE.r);
+    f.ellipse(hx, hy + 9.5, 2, 1.2, PALETTE.P);
+    f.rect(hx - 3, hy + 6, 1, 2, PALETTE.W);
+    f.rect(hx + 3, hy + 6, 1, 2, PALETTE.W);
+  }
+  // Chin under the jowls.
+  f.rect(hx - 3, hy + 10, 6, 1, PALETTE.b);
+  // Eyes, set wide apart.
+  const grid = eyes === 'wide' ? MADS_EYE_WIDE : MADS_EYE;
+  f.stamp(grid, hx - 9, hy - 2);
+  f.stamp(grid, hx + 3, hy - 2);
+  // Party hat between the ears.
+  f.stamp(HAT, hx - 3, hy - 17 + earDy);
+}
 
 // Leg poses: [top x, foot offset, near]. Far legs first, so the near legs cover them.
 const POSES = {
@@ -110,7 +144,7 @@ function body(frame, bob) {
   const y = 35 + bob;
   // Little stub of a tail.
   frame.ellipse(7.5, y - 6, 2, 2, PALETTE.b);
-  // Barrel body with a broad chest, lit from above.
+  // Barrel body with a deep chest, lit from above.
   frame.ellipse(21.5, y, 14, 8.5, PALETTE.B);
   frame.ellipse(32, y - 1, 7, 8.5, PALETTE.B);
   frame.ellipse(19.5, y - 5, 10, 2.5, PALETTE.E);
@@ -119,45 +153,44 @@ function body(frame, bob) {
   frame.ellipse(14.5, y + 1, 5.5, 5.5, PALETTE.B);
   frame.ellipse(13.5, y - 1, 3, 2.5, PALETTE.E);
   // Neck, under the head.
-  frame.ellipse(34, y - 8, 7, 6, PALETTE.B);
-  // Broad white chest.
-  frame.ellipse(37, y + 1, 4.5, 6.5, PALETTE.W);
-  frame.ellipse(35.5, y + 5, 3, 3, PALETTE.W);
-  frame.rect(39, y - 2, 1, 5, PALETTE.s);
-  // Black harness: a band round the chest and a strap across the front, with a ring on top.
-  frame.poly([[25, y - 9], [28, y - 9], [29, y + 8], [26, y + 8]], HARNESS);
-  frame.rect(26, y - 8, 1, 15, HARNESS_LIGHT);
-  frame.poly([[28, y - 4], [39, y - 1], [39, y + 2], [28, y - 1]], HARNESS);
-  frame.rect(30, y - 3, 7, 1, HARNESS_LIGHT);
-  frame.ellipse(27, y - 10.5, 1.8, 1.8, PALETTE.Z);
-  frame.set(27, y - 11, PALETTE.Q);
+  frame.ellipse(33, y - 8, 7, 6, PALETTE.B);
+  // White patch on the chest.
+  frame.ellipse(36.5, y + 1, 4, 5.5, PALETTE.W);
+  frame.ellipse(35.5, y + 5, 2.5, 2.5, PALETTE.W);
+  frame.rect(39, y - 1, 1, 4, PALETTE.s);
 }
 
-function mads({ pose, bob = 0, skull = SKULL, legTop = 41, feet = 52, earDy = 0, headDy = 0 }) {
+// The grey-green collar round the neck, with a round black tag. Drawn over the head's chin.
+function collar(frame, hx, hy) {
+  frame.line(26.5, hy + 7, hx - 6, hy + 10.5, 1, COLLAR);
+  frame.line(26.5, hy + 8, hx - 6, hy + 11.5, 0.5, COLLAR_DARK);
+  frame.set(hx - 4, hy + 12, PALETTE.S);
+  frame.ellipse(hx - 4, hy + 14.5, 2, 2, TAG);
+  frame.set(hx - 4, hy + 14, PALETTE.Z);
+}
+function mads({ pose, bob = 0, mouth = 'shut', eyes = 'normal', legTop = 41, feet = 52, earDy = 0, headDy = 0 }) {
   const frame = new Canvas(56, 56);
   const legs = POSES[pose];
   const drawLeg = ([x, dx, near]) => leg(frame, x, legTop + bob, dx, feet - (legTop + bob), near);
   legs.filter(([, , near]) => !near).forEach(drawLeg);
   body(frame, bob);
   legs.filter(([, , near]) => near).forEach(drawLeg);
-  const headX = 30;
-  const headY = 1 + bob + headDy;
-  frame.stamp(EARS, headX, headY + earDy);
-  if (earDy < 0) frame.stamp(EARS.slice(-1), headX, headY + EARS.length - 1);
-  frame.stamp(skull, headX, headY + EARS.length);
-  frame.stamp(HAT, headX + 7, headY + EARS.length - HAT.length + 1);
+  const hx = 40;
+  const hy = 17 + bob + headDy;
+  head(frame, hx, hy, { mouth, eyes, earDy });
+  collar(frame, hx, hy);
   return frame.outline();
 }
 
 export const madsFrames = [
-  mads({ pose: 'stand' }), // 0 idle
+  mads({ pose: 'stand', mouth: 'tongue' }), // 0 idle, tongue tip out
   mads({ pose: 'run1', bob: 0, earDy: 0 }), // 1-4 run, ears bouncing a beat behind the body
   mads({ pose: 'run2', bob: -2, earDy: 1 }),
   mads({ pose: 'run3', bob: 0, earDy: -1 }),
   mads({ pose: 'run4', bob: -2, earDy: 1 }),
   mads({ pose: 'jump', bob: -2, feet: 49, earDy: 1 }), // 5 jump, legs tucked
-  mads({ pose: 'fall', skull: SKULL_FALL, earDy: -1, feet: 51 }), // 6 fall
-  mads({ pose: 'stand', skull: SKULL_BARK, headDy: -1 }), // 7 bark
+  mads({ pose: 'fall', eyes: 'wide', earDy: -1, feet: 51 }), // 6 fall, eyes wide
+  mads({ pose: 'stand', mouth: 'bark', headDy: -2 }), // 7 bark
 ];
 
 // ---------------------------------------------------------------- the family

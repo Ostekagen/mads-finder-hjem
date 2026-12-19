@@ -455,11 +455,13 @@ export const hjem = (() => {
   for (let x = 0; x < WIDTH; x += 40) frame.rect(x, 300, 1, 60, 0x9c9c98);
   for (let y = 300; y < HEIGHT; y += 20) frame.rect(0, y, WIDTH, 1, 0x9c9c98);
   frame.rect(0, 300, WIDTH, 2, 0xd6d6d2);
-  // Bark bed with a young bare tree.
-  frame.rect(304, 300, 40, 60, 0x4a3020);
+  // A small bark bed against the house with a young bare tree; it stops at the paving.
+  frame.rect(304, 288, 40, 12, 0x4a3020);
+  frame.rect(306, 286, 36, 2, 0x4a3020);
   const bark = seededRandom(403);
-  for (let i = 0; i < 1400; i++) frame.c.rect(608 + Math.floor(bark() * 80), 600 + Math.floor(bark() * 120), 2, 1, bark() > 0.5 ? 0x6e4f36 : 0x2e1c12);
-  frame.rect(322, 214, 3, 100, 0xc4b6a4);
+  for (let i = 0; i < 360; i++) frame.c.rect(610 + Math.floor(bark() * 74), 574 + Math.floor(bark() * 25), 2, 1, bark() > 0.5 ? 0x6e4f36 : 0x2e1c12);
+  frame.rect(304, 299, 40, 1, 0x3a2418);
+  frame.rect(322, 214, 3, 80, 0xc4b6a4);
   for (const [x1, y1] of [[300, 186], [312, 176], [334, 174], [348, 190], [306, 210], [342, 214]]) frame.line(323, 236, x1, y1, 0.6, 0x8a7a6a);
   // The white car in the drive, no plate.
   frame.blit(bil, 410, 264);
