@@ -575,7 +575,10 @@ function checkPath(name, level, fail, notes) {
     }
   });
   const missedKiks = objects.filter((object) => object.type === 'kiks' && !touchedOrStood(object));
-  if (missedKiks.length) notes.push(`${missedKiks.length} biscuits only reachable with a power-up`);
+  if (missedKiks.length) {
+    const where = missedKiks.map((object) => Math.floor(object.x / SIZE)).join(' ');
+    notes.push(`${missedKiks.length} biscuits only reachable with a power-up, at columns ${where}`);
+  }
   return found;
 }
 

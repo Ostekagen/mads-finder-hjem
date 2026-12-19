@@ -225,7 +225,7 @@ function drawSwingFrame(scene: GameScene, left: number, right: number, beamY: nu
   g.fillRect(left - 4, beamY - 8, right - left + 8, 8);
   for (const postX of [left, right]) {
     const ground = surfaceBelow(scene, postX, Math.floor(beamY / TILE_SIZE) + 1);
-    const bottom = ground ?? beamY + TILE_SIZE * 8;
+    const bottom = ground ?? scene.ground.layer.height * TILE_SIZE;
     g.fillRect(postX - 4, beamY - 8, 8, bottom - beamY + 8);
   }
 }

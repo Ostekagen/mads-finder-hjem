@@ -111,6 +111,13 @@ export class Level {
   // A string of flags hanging just under the solid row `ceiling`.
   guirlande(x, ceiling) { this.decor('flag-guirlande', x, ceiling + 1.75); }
 
+  // Outdoors: a string of flags between two Dannebrog flagpoles, standing on `row`.
+  bunting(x, row) {
+    this.decor('dannebrog', x - 2, row);
+    this.decor('dannebrog', x + 2, row);
+    this.decor('flag-guirlande', x, row - 0.9);
+  }
+
   // A few balloons tied together, floating above the surface `row`.
   balloons(x, row) {
     this.decor('ballon', x - 0.3, row - 1.2);
