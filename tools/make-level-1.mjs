@@ -15,6 +15,9 @@ l.block(0, DOOR + 1, 0, ROOF);
 // The front wall comes down to the top of the doors, four tiles above the floor.
 l.block(DOOR, DOOR + 1, ROOF + 1, G - 5);
 
+// A string of flags hung across the aisle, low enough to be seen from the floor.
+const banner = (x) => l.decor('flag-guirlande', x, G - 5);
+
 // A shelf unit: one-way shelves every three rows from the floor up, `levels` high.
 function shelves(from, to, levels) {
   for (let level = 1; level <= levels; level++) l.oneWay(from, to, G - level * 3);
@@ -24,8 +27,8 @@ function shelves(from, to, levels) {
 l.spawn(3, G);
 l.decor('dannebrog', 1, G);
 l.balloons(8, G);
-l.guirlande(7, ROOF);
-l.guirlande(17, ROOF);
+banner(7);
+banner(17);
 l.kiksLine(6, 22, G, 2);
 
 // --- Fruit crates: little hops, then a stack.
@@ -58,7 +61,7 @@ l.oneWay(66, 69, G - 3);
 l.kiksLine(66, 69, G - 3);
 l.block(70, 76, G - 5, G - 1);
 l.kiksLine(70, 76, G - 5);
-l.guirlande(73, ROOF);
+banner(80);
 l.kiksArc(77, 81, G, 2);
 
 l.checkpoint(84, G);
@@ -71,7 +74,7 @@ l.oneWay(99, 103, G - 3);
 l.kiksLine(99, 103, G - 3);
 l.enemy('vogn', 106, G);
 l.kiksLine(88, 110, G, 3);
-l.guirlande(98, ROOF);
+banner(98);
 // Two more spills, a little wider each time.
 l.hazard(114, 114, G);
 l.kiksArc(112, 116, G, 2);
@@ -106,7 +109,7 @@ l.kiksLine(167, 178, G, 2);
 
 l.checkpoint(182, G);
 l.decor('dannebrog', 180, G);
-l.guirlande(184, ROOF);
+banner(184);
 
 // --- The drinks aisle: a pallet stack in the way, climbed by the shelf before it.
 shelves(190, 195, 1);
@@ -121,7 +124,7 @@ l.oneWay(214, 222, G - 3);
 l.kiksLine(214, 222, G - 3, 2);
 l.enemy('vogn', 224, G);
 l.kiksLine(226, 232, G, 2);
-l.guirlande(222, ROOF);
+banner(222);
 
 // Spills in the bakery corner, and present 3 above them: the shelves climb out of
 // view and double back over the spills to the top of the bread rack.
@@ -145,8 +148,8 @@ for (const till of [270, 278]) {
   l.kiksLine(till, till + 2, G - 2);
   l.decor('dannebrog', till + 4, G);
 }
-l.guirlande(274, ROOF);
-l.guirlande(282, ROOF);
+banner(274);
+banner(282);
 l.balloons(286, G);
 
 // --- The chase: Kaos-Katten jumps out by the tills and chases Mads out through

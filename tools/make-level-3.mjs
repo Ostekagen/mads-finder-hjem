@@ -140,10 +140,10 @@ l.kiksArc(338, 343, G, 2);
 l.kiksLine(345, 372, G, 2);
 l.bunting(356, G);
 l.balloons(366, G);
-l.helper('william', 'cheer', 376, G);
-l.helper('frederik', 'cheer', 379, G);
-l.bunting(384, G);
-l.balloons(389, G);
+l.helper('william', 'cheer', 370, G);
+l.helper('frederik', 'cheer', 375, G);
+l.bunting(380, G);
+l.balloons(390, G);
 l.goal(386, G);
 
 l.save('level-3');

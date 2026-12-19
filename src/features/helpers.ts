@@ -41,6 +41,7 @@ const THROW = {
   handAbove: 40,
   minDistance: 56,
   maxDistance: 300,
+  scatterPx: 24,
   // At most this many thrown biscuits lie uncollected at once.
   maxWaiting: 3,
   poseMs: 350,
@@ -82,15 +83,17 @@ function madsNear(scene: GameScene, x: number, y: number, range = NOTICE) {
 }
 
 // A speech bubble over a boy's head, with his name, now and then while Mads is near.
+// Frederik waits a moment and starts on another line, so the boys take turns.
 function speaker(scene: GameScene, who: Who, lines: string[]) {
-  let nextAt = 0;
-  let index = 0;
+  let nextAt = -1;
+  let index = who === 'frederik' ? 1 : 0;
   return (x: number, headY: number) => {
+    if (nextAt < 0) nextAt = scene.time.now + (who === 'frederik' ? BUBBLE.ms * 0.7 : 0);
     if (scene.time.now < nextAt) return;
     nextAt = scene.time.now + BUBBLE.everyMs;
     const line = lines[index % lines.length];
     index += 1;
-    const text = addText(scene, x, headY - 14, `${NAMES[who]}: ${line}`, 10, '#ffe14d').setDepth(5);
+    const text = addText(scene, x, headY - 14, `${NAMES[who]}: ${line}`, 12, '#ffe14d').setDepth(5);
     scene.tweens.add({
       targets: text,
       y: text.y - BUBBLE.rise,
@@ -158,7 +161,11 @@ function addThrow(scene: GameScene, object: TiledObject) {
   const landingFor = (): { x: number; y: number } | null => {
     const toMads = scene.mads.x - x;
     const direction = Math.sign(toMads) || 1;
-    const distance = Phaser.Math.Clamp(Math.abs(toMads) * 0.6, THROW.minDistance, THROW.maxDistance);
+    const distance = Phaser.Math.Clamp(
+      Math.abs(toMads) * 0.6 + Phaser.Math.Between(-THROW.scatterPx, THROW.scatterPx),
+      THROW.minDistance,
+      THROW.maxDistance,
+    );
     const fromRow = Math.floor((feetY - TILE_SIZE * 3) / TILE_SIZE);
     // Water and pits catch nothing, so try a little nearer, then a little further.
     for (const nudge of [0, -32, 32, -64, 64, -96]) {

@@ -33,9 +33,9 @@ l.helper('william', 'cheer', 3, G);
 l.helper('frederik', 'cheer', WIDTH - 4, G);
 l.decor('dannebrog', 4, G);
 l.decor('dannebrog', WIDTH - 5, G);
-l.decor('flag-guirlande', 11, G - 1.25);
-l.decor('flag-guirlande', 21.5, G - 3.25);
-l.decor('flag-guirlande', 30.5, G - 1.25);
+l.guirlande(11, G - 3);
+l.guirlande(21, G - 5);
+l.guirlande(30.5, G - 3);
 l.balloons(8, G);
 l.balloons(WIDTH - 7, G);
 
