@@ -4,9 +4,6 @@ import type { GameScene } from '../../scenes/GameScene';
 
 export { playSound } from '../../audio';
 
-const THROW_FRAME = 4;
-const THROW_POSE_MS = 300;
-
 type SceneListener = (...args: never[]) => void;
 
 // Adds a scene event listener for this run of the scene only.
@@ -27,19 +24,9 @@ export function perRun<T>(create: (scene: GameScene) => T) {
   };
 }
 
-// Nothing should hurt the mads once the level is won.
+// Nothing should hurt Mads once the level is won.
 export function levelOver(scene: GameScene) {
   return scene.isFinished;
-}
-
-// Holds the butcher's throw pose briefly, then returns to running or standing.
-export function showThrow(sprite: Phaser.GameObjects.Sprite, nextAnimation?: string) {
-  sprite.stop().setFrame(THROW_FRAME);
-  sprite.scene.time.delayedCall(THROW_POSE_MS, () => {
-    if (!sprite.active) return;
-    if (nextAnimation) sprite.play(nextAnimation);
-    else sprite.setFrame(0);
-  });
 }
 
 export function isSolidTile(scene: GameScene, x: number, y: number) {
@@ -61,7 +48,7 @@ export function surfaceBelow(scene: GameScene, x: number, fromY: number) {
   return null;
 }
 
-// A mads falling onto the top part of a target lands on it.
+// Mads falling onto the top part of a target lands on it.
 export function isLanding(scene: GameScene, target: Phaser.Physics.Arcade.Body) {
   const { body } = scene.mads;
   const reach = Math.max(target.height * ENEMIES.stompReach, ENEMIES.stompReachMinPx);
@@ -100,11 +87,4 @@ export function showDizzy(scene: Phaser.Scene, sprite: Phaser.GameObjects.Sprite
 // Plays an animation only once the art for it is loaded.
 export function playIfExists(sprite: Phaser.GameObjects.Sprite, key: string) {
   if (sprite.scene.anims.exists(key)) sprite.play(key, true);
-}
-
-// Shows a pose from the sprite sheet, such as a pounce, if the sheet has that frame.
-export function showFrame(sprite: Phaser.GameObjects.Sprite, index: number) {
-  sprite.stop();
-  if (sprite.texture.has(String(index))) sprite.setFrame(index);
-  else if (sprite.texture.has('0')) sprite.setFrame(0);
 }

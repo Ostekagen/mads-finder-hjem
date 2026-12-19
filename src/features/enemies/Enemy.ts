@@ -1,35 +1,35 @@
 import Phaser from 'phaser';
 import { ensureTexture } from '../../art';
-import { MADS, ENEMIES } from '../../config';
+import { ENEMIES } from '../../config';
 import type { GameScene } from '../../scenes/GameScene';
-import { isLanding, isStandable, levelOver, playIfExists, playSound, showDizzy, showFrame } from './shared';
+import { isLanding, isStandable, levelOver, playIfExists, playSound, showDizzy } from './shared';
 
 export type EnemyKind = keyof typeof ENEMIES.kinds;
 export type WalkingKind = Exclude<EnemyKind, 'maage'>;
 
-const CAT_POUNCE_FRAME = 2;
-const CAT_WIGGLE_DEGREES = 7;
-const CAT_WIGGLE_MS = 70;
-const CAT_HOME_SLACK_PX = 6;
-const POUNCE_LANDING_STEP_PX = 16;
+const ANIMATIONS: Record<WalkingKind, string> = {
+  ansat: 'ansat-walk',
+  vogn: 'vogn-roll',
+  svane: 'svane-walk',
+  and: 'and-walk',
+};
 
 const SQUASHED_SCALE = 0.2;
 const SQUASHED_MS = 120;
 const SQUASHED_HOLD_MS = 500;
-const RUN_OFF_PX = 420;
-const RUN_OFF_MS = 1100;
-const RUN_OFF_HOP_MS = 100;
+const STUN_SHAKE_PX = 2;
 
-// Everything the enemy list needs, so the van can behave differently.
+// Everything the enemy list needs, so the maage can behave differently.
 export interface Foe {
   alive: boolean;
   tick(time: number): void;
   stun(time: number): void;
   reset(time: number): void;
-  hitByBark(): void;
   sprite: Phaser.Physics.Arcade.Sprite;
 }
 
+// A walking enemy. ansat patrols slowly, and patrols fast and low, svane patrols and
+// rushes at Mads in short bursts, vogn notices Mads, wobbles, then charges.
 export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
   declare body: Phaser.Physics.Arcade.Body;
   declare scene: GameScene;
@@ -46,10 +46,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
   private chargeAt = 0;
   private burstUntil = 0;
   private restUntil = 0;
-  private nextHopAt = 0;
-  private catMode: 'crouched' | 'tell' | 'pouncing' | 'resting' = 'crouched';
-  private pouncedAt = 0;
-  private wiggle?: Phaser.Tweens.Tween;
+  private wobble?: Phaser.Tweens.Tween;
 
   constructor(scene: GameScene, private readonly kind: WalkingKind, x: number, feetY: number) {
     const { color, width, height } = ENEMIES.kinds[kind];
@@ -58,11 +55,12 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.homeY = this.y;
     scene.add.existing(this);
     scene.physics.add.existing(this);
+    const { hitboxInsetX, hitboxInsetTop } = ENEMIES;
+    this.body.setSize(width - hitboxInsetX * 2, height - hitboxInsetTop).setOffset(hitboxInsetX, hitboxInsetTop);
     this.body.setCollideWorldBounds(true);
     scene.physics.add.collider(this, scene.ground);
     scene.physics.add.overlap(scene.mads, this, () => this.touch());
-    if (kind === 'cat') showFrame(this, 0);
-    else playIfExists(this, `${kind}-walk`);
+    playIfExists(this, ANIMATIONS[kind]);
   }
 
   tick(time: number) {
@@ -70,7 +68,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
       this.reset(time);
       return;
     }
-    if (time < this.stunnedUntil) {
+    if (this.isStunned(time)) {
       this.setVelocityX(0);
       this.anims.pause();
       return;
@@ -78,53 +76,42 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.anims.resume();
     if (this.kind === 'vogn') this.vogn(time);
     else if (this.kind === 'svane') this.svane(time);
-    else if (this.kind === 'fox') this.fox(time);
-    else if (this.kind === 'cat') this.cat(time);
     else this.patrol(ENEMIES.kinds[this.kind].speed);
-    // Crabs walk sideways, so they never turn round.
-    if (this.kind !== 'crab') this.setFlipX(this.direction < 0);
+    this.setFlipX(this.direction < 0);
   }
 
   stun(time: number) {
-    if (this.kind === 'cat') this.crouch();
+    if (!this.alive) return;
+    this.stopWobble();
+    this.charging = false;
     this.stunnedUntil = time + ENEMIES.stunMs;
     this.stopDizzy?.();
     this.stopDizzy = showDizzy(this.scene, this, ENEMIES.stunMs);
+    // A little shudder, so the stun reads at once.
+    this.scene.tweens.add({ targets: this, x: this.x + STUN_SHAKE_PX, duration: 40, yoyo: true, repeat: 3 });
   }
 
   reset(time: number) {
     this.stopDizzy?.();
+    this.stopWobble();
     this.stunnedUntil = 0;
     this.charging = false;
     this.burstUntil = 0;
-    this.restUntil = 0;
-    this.nextHopAt = time;
-    if (this.kind === 'cat') this.crouch();
+    this.restUntil = time;
     this.body.reset(this.homeX, this.homeY);
   }
 
-  hitByBark() {
-    if (!this.alive) return;
-    this.defeat();
-    const away = this.x < this.scene.mads.x ? -1 : 1;
-    this.setFlipX(away < 0);
-    playSound(this.scene, 'sfx-stomp');
-    this.scene.tweens.add({
-      targets: this,
-      x: this.x + away * RUN_OFF_PX,
-      duration: RUN_OFF_MS,
-      onComplete: () => this.destroy(),
-    });
-    this.scene.tweens.add({ targets: this, y: this.y - 8, duration: RUN_OFF_HOP_MS, yoyo: true, repeat: RUN_OFF_MS / (RUN_OFF_HOP_MS * 2) - 1 });
+  private isStunned(time: number) {
+    return time < this.stunnedUntil;
   }
 
   private touch() {
-    if (levelOver(this.scene)) return;
-    const stunned = this.scene.time.now < this.stunnedUntil;
+    if (levelOver(this.scene) || !this.alive) return;
     if (isLanding(this.scene, this.body)) this.stomped();
-    else if (!stunned) this.scene.mads.takeHit();
+    else if (!this.isStunned(this.scene.time.now)) this.scene.mads.takeHit();
   }
 
+  // Squashed flat, then gone.
   private stomped() {
     this.defeat();
     this.scene.mads.setVelocityY(-ENEMIES.stompBounce);
@@ -147,7 +134,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
   private defeat() {
     this.alive = false;
     this.stopDizzy?.();
-    this.stopWiggle();
+    this.stopWobble();
+    this.anims.pause();
     this.disableBody();
   }
 
@@ -156,6 +144,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     this.setVelocityX(this.direction * speed);
   }
 
+  // Rattles in place for a moment when it sees Mads, then rolls at him.
   private vogn(time: number) {
     const { noticeX, kinds } = ENEMIES;
     const { tellMs, chargeSpeed, loseInterestX } = ENEMIES.vogn;
@@ -163,14 +152,20 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     if (!this.charging && this.noticesMads(noticeX)) {
       this.charging = true;
       this.chargeAt = time + tellMs;
+      if (Math.abs(gap) > 6) this.direction = Math.sign(gap);
+      this.startWobble();
     } else if (this.charging && Math.abs(gap) > loseInterestX) {
       this.charging = false;
     }
     if (!this.charging) {
+      this.stopWobble();
       this.patrol(kinds.vogn.speed);
+    } else if (time < this.chargeAt) {
+      this.setVelocityX(0);
     } else {
+      this.stopWobble();
       if (Math.abs(gap) > 6) this.direction = Math.sign(gap);
-      this.dash(time < this.chargeAt ? 0 : chargeSpeed);
+      this.dash(chargeSpeed);
     }
   }
 
@@ -187,106 +182,26 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Foe {
     else this.patrol(ENEMIES.kinds.svane.speed);
   }
 
-  private fox(time: number) {
-    const { hopSpeed, hopRunSpeed, hopEveryMs, hopLandingX } = ENEMIES.fox;
-    const notices = this.noticesMads(ENEMIES.noticeX);
-    if (!this.body.blocked.down) {
-      this.setVelocityX(this.direction * hopRunSpeed);
-      return;
-    }
-    if (notices) this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
-    if (time >= this.nextHopAt && this.groundAhead(hopLandingX)) {
-      this.nextHopAt = time + hopEveryMs;
-      this.setVelocityY(-hopSpeed);
-      return;
-    }
-    this.patrol(ENEMIES.kinds.fox.speed);
+  private startWobble() {
+    const { wobbleDegrees, wobbleMs } = ENEMIES.vogn;
+    this.stopWobble();
+    this.wobble = this.scene.tweens.add({
+      targets: this,
+      angle: { from: -wobbleDegrees, to: wobbleDegrees },
+      duration: wobbleMs,
+      yoyo: true,
+      repeat: -1,
+    });
   }
 
-  // Crouches until the mads comes close, wiggles, then pounces at it in an arc.
-  private cat(time: number) {
-    const { noticeX, tellMs, restMs } = ENEMIES.cat;
-    const onGround = this.body.blocked.down;
-    if (this.catMode === 'pouncing') {
-      if (onGround && time > this.pouncedAt + 100) {
-        this.catMode = 'resting';
-        this.restUntil = time + restMs;
-        this.setVelocityX(0);
-        showFrame(this, 0);
-      }
-      return;
-    }
-    if (this.catMode === 'tell') {
-      this.setVelocityX(0);
-      if (time >= this.chargeAt) this.pounce(time);
-      return;
-    }
-    if (this.catMode === 'resting' && time < this.restUntil) {
-      this.setVelocityX(0);
-      return;
-    }
-    this.catMode = 'crouched';
-    if (onGround && this.noticesMads(noticeX, ENEMIES.cat.noticeY)) {
-      this.direction = Math.sign(this.scene.mads.x - this.x) || this.direction;
-      this.catMode = 'tell';
-      this.chargeAt = time + tellMs;
-      this.setVelocityX(0);
-      showFrame(this, 0);
-      this.wiggle = this.scene.tweens.add({
-        targets: this,
-        angle: { from: -CAT_WIGGLE_DEGREES, to: CAT_WIGGLE_DEGREES },
-        duration: CAT_WIGGLE_MS,
-        yoyo: true,
-        repeat: -1,
-      });
-      return;
-    }
-    // Strolls back to its spot after a pounce.
-    const gap = this.homeX - this.x;
-    if (onGround && Math.abs(gap) > CAT_HOME_SLACK_PX) {
-      this.direction = Math.sign(gap);
-      playIfExists(this, 'cat-walk');
-      this.dash(ENEMIES.kinds.cat.speed);
-    } else {
-      this.setVelocityX(0);
-      if (this.anims.isPlaying) showFrame(this, 0);
-    }
-  }
-
-  // Jumps to land where the mads is, or as near as the ground allows.
-  private pounce(time: number) {
-    const { pounceSpeed, minPounceX, maxPounceX } = ENEMIES.cat;
-    this.stopWiggle();
-    const wanted = Phaser.Math.Clamp(Math.abs(this.scene.mads.x - this.x), minPounceX, maxPounceX);
-    let distance = wanted;
-    while (distance >= minPounceX && !this.groundAhead(distance - this.body.halfWidth)) {
-      distance -= POUNCE_LANDING_STEP_PX;
-    }
-    if (distance < minPounceX) {
-      this.catMode = 'resting';
-      this.restUntil = time + ENEMIES.cat.restMs;
-      return;
-    }
-    const airSeconds = (2 * pounceSpeed) / MADS.gravity;
-    this.catMode = 'pouncing';
-    this.pouncedAt = time;
-    this.setVelocity((this.direction * distance) / airSeconds, -pounceSpeed);
-    showFrame(this, CAT_POUNCE_FRAME);
-  }
-
-  private crouch() {
-    this.catMode = 'crouched';
-    this.stopWiggle();
-    showFrame(this, 0);
-  }
-
-  private stopWiggle() {
-    this.wiggle?.stop();
-    this.wiggle = undefined;
+  private stopWobble() {
+    if (!this.wobble) return;
+    this.wobble.stop();
+    this.wobble = undefined;
     this.setAngle(0);
   }
 
-  // Runs at the mads, but never off a ledge.
+  // Runs at Mads, but never off a ledge.
   private dash(speed: number) {
     const stop = this.body.blocked.down && !this.groundAhead(2);
     this.setVelocityX(stop ? 0 : this.direction * speed);
