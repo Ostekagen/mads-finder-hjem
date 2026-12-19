@@ -1,30 +1,44 @@
-// Writes public/levels/boss.json, the short arena for the final fight. The boss
-// calls scene.finishLevel(), but the game needs a goal, so one is sealed in the
-// solid roof, out of view and out of reach.
+// Writes public/levels/boss.json, Kaos-Katten: the arena at the back of the
+// playground, with the climbing frame she jumps around, and William and Frederik
+// cheering Mads on from each side. The boss calls scene.finishLevel(), but the game
+// needs a goal, so one is put below the map, out of view and out of reach.
 import { Level } from './level-lib.mjs';
 
 const G = 18;
-const WIDTH = 40;
-const WALL = 2;
-const ROOF = 6;
-const l = new Level({ width: WIDTH, height: 22, tileset: 'legeplads' });
+const HEIGHT = 22;
+const WIDTH = 44;
+const WALL = 2; // hedges at each end
+const l = new Level({ width: WIDTH, height: HEIGHT, tileset: 'legeplads' });
 
 l.ground(0, WIDTH - 1, G);
-l.block(0, WIDTH - 1, 0, ROOF - 1);
 l.block(0, WALL - 1, 0, G);
 l.block(WIDTH - WALL, WIDTH - 1, 0, G);
 
-// Platforms to dodge cleavers from. They do not take away room on the floor.
-l.oneWay(8, 12, G - 3);
-l.oneWay(18, 22, G - 5);
-l.oneWay(27, 31, G - 3);
+// The climbing frame: low decks at each side and a high one in the middle. They
+// do not take away room on the floor.
+l.oneWay(9, 14, G - 3);
+l.oneWay(17, 25, G - 5);
+l.oneWay(28, 33, G - 3);
+l.kiksLine(9, 14, G - 3);
+l.kiksLine(17, 25, G - 5, 2);
+l.kiksLine(28, 33, G - 3);
 
-l.spawn(5, G);
-l.boss(30, G); // leaves 240px of floor to the right and more to the left
-l.powerup('boenner', 14, G); // eggs can be lost on a hit, so keep a spare here
-l.goal(20, 2);
-l.kiksLine(8, 12, G - 3);
-l.kiksLine(18, 22, G - 5);
-l.kiksLine(27, 31, G - 3);
+l.spawn(6, G);
+// Leaves 7 tiles of floor to the right, up to the hedge, and far more to the left.
+l.boss(34, G);
+l.powerup('boenner', 15, G); // the spare, in case the first one is lost to a hit
+
+// The boys and the party at the sides, and bunting hanging under the decks.
+l.helper('william', 'cheer', 3, G);
+l.helper('frederik', 'cheer', WIDTH - 4, G);
+l.decor('dannebrog', 4, G);
+l.decor('dannebrog', WIDTH - 5, G);
+l.guirlande(11, G - 3);
+l.guirlande(21, G - 5);
+l.guirlande(30.5, G - 3);
+l.balloons(8, G);
+l.balloons(WIDTH - 7, G);
+
+l.goal(22, HEIGHT + 3);
 
 l.save('boss');

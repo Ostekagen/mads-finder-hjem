@@ -1,155 +1,155 @@
-// Writes public/levels/level-2.json, The Farm. Wide and tall, with a ground route
-// past dogs and geese, and secret routes through lofts, a cellar and the sky.
+// Writes public/levels/level-2.json, Søen. Paths through the grass by the lake,
+// water to jump over, angry swans, ducks and seagulls, and a wooden bridge where
+// William stands throwing biscuits. Kaos-Katten has one more go along the shore.
+// Falling in the water sends Mads back to the last checkpoint.
 import { Level } from './level-lib.mjs';
 
-const G = 24; // the normal ground row
-const l = new Level({ width: 353, height: 30, tileset: 'soe' });
+const G = 16; // the path
+const HEIGHT = 22;
+const WIDTH = 392;
+const l = new Level({ width: WIDTH, height: HEIGHT, tileset: 'soe' });
 
-// Doors at floor level on both ends, one-way lofts inside, and a stepped roof.
-function barn(x, width, floor, lofts) {
-  const right = x + width - 1;
-  const wallTop = floor - 8;
-  l.block(x, x, wallTop, floor - 3);
-  l.block(right, right, wallTop, floor - 3);
-  for (let step = 0; step * 2 < width / 2 - 1; step++) {
-    l.block(x + step * 2, right - step * 2, wallTop - step, wallTop - step);
-  }
-  for (const [from, to, row] of lofts) l.oneWay(x + from, x + to, floor - row);
+// Land from column `from` to `to`, its surface at `row`. Columns left out are water.
+const land = (from, to, row = G) => l.ground(from, to, row);
+// Biscuits hopping over the water between two banks.
+const splash = (from, to, row = G, lift = 2) => l.kiksArc(from - 1, to + 1, row, lift);
+
+// --- The path down to the lake.
+land(0, 25);
+l.spawn(3, G);
+l.decor('dannebrog', 1, G);
+l.balloons(9, G);
+l.kiksLine(6, 24, G, 2);
+
+// --- The first water: a narrow channel, then a wider one, with a duck between.
+splash(26, 27);
+land(28, 37);
+l.enemy('and', 34, G);
+l.kiksLine(29, 36, G, 3);
+splash(38, 40);
+land(41, 52, G - 1);
+l.kiksLine(42, 51, G - 1, 2);
+l.decor('dannebrog', 47, G - 1);
+
+// Stepping stones through the reeds.
+splash(53, 55, G - 1);
+land(56, 57);
+l.kiksLine(56, 57, G);
+splash(58, 59);
+land(60, 61, G - 1);
+l.kiksLine(60, 61, G - 1);
+splash(62, 63, G - 1);
+
+// --- A swan guards the lawn.
+land(64, 118);
+l.enemy('svane', 73, G);
+l.kiksLine(65, 79, G, 2);
+l.checkpoint(82, G);
+l.decor('dannebrog', 80, G);
+
+// The old willow: its trunk is in the way, climbed by the branch in front of it.
+// Present 1 sits in the top of the tree, out of view, with a biscuit as a hint.
+l.block(90, 91, G - 6, G - 1);
+l.oneWay(86, 88, G - 3);
+l.kiksLine(86, 88, G - 3);
+l.kiksLine(90, 91, G - 6);
+l.oneWay(92, 95, G - 9);
+l.kiks(94, G - 9);
+l.oneWay(87, 90, G - 12);
+l.gave(87, G - 12);
+l.kiksArc(92, 96, G, 2);
+
+l.maage(101, G, 4);
+l.kiksLine(98, 106, G, 2);
+l.powerup('boenner', 109, G);
+l.balloons(114, G);
+l.kiksLine(111, 117, G, 2);
+
+// --- The wooden bridge, with William halfway across throwing biscuits. One plank
+// is missing: below it, on the bridge pier, waits present 2. Jump back up through
+// the planks.
+const BRIDGE = [119, 145];
+const HOLE = 136;
+l.oneWay(BRIDGE[0], HOLE - 1, G);
+l.oneWay(HOLE + 1, BRIDGE[1], G);
+l.block(HOLE - 1, HOLE + 1, G + 3, HEIGHT - 1);
+l.kiks(HOLE + 1, G + 3);
+l.gave(HOLE - 1, G + 3);
+l.helper('william', 'throw', 129, G);
+l.kiksLine(BRIDGE[0] + 1, 126, G, 2);
+l.kiksLine(HOLE + 2, BRIDGE[1] - 1, G, 2);
+l.decor('flag-guirlande', 123, G - 1.4);
+l.decor('flag-guirlande', 141, G - 1.4);
+l.decor('dannebrog', BRIDGE[0], G);
+l.decor('dannebrog', BRIDGE[1], G);
+l.balloons(132, G);
+
+// --- The far shore: the second swan, and the reed beds with thistles.
+land(146, 190);
+l.checkpoint(149, G);
+l.enemy('svane', 160, G);
+l.kiksLine(152, 168, G, 2);
+l.hazard(172, 172, G);
+l.kiksArc(170, 174, G, 2);
+l.hazard(178, 179, G);
+l.kiksArc(176, 181, G, 2);
+// A mud bank, up two steps, with lagkage on the top.
+land(184, 190, G - 2);
+land(187, 190, G - 4);
+l.kiksLine(184, 186, G - 2);
+l.powerup('lagkage', 189, G - 4);
+l.maage(195, G, 4);
+land(191, 226);
+l.kiksLine(192, 206, G, 2);
+l.hazard(210, 211, G);
+l.kiksArc(208, 213, G, 2);
+l.enemy('and', 220, G);
+l.kiksLine(215, 225, G, 2);
+
+// --- Over the inlet on two reed islands.
+splash(227, 229);
+land(230, 233);
+l.kiksLine(230, 233, G);
+splash(234, 236);
+land(237, 240, G - 1);
+l.kiksLine(237, 240, G - 1);
+splash(241, 243, G - 1);
+
+// --- A grassy hill. Present 3 is in a fox hole dug into its far side, behind
+// Mads as he runs down.
+land(244, 283);
+l.block(252, 268, G - 3, G - 1);
+l.block(255, 265, G - 5, G - 4);
+l.kiksLine(252, 254, G - 3);
+l.kiksLine(255, 265, G - 5, 2);
+l.kiksLine(266, 268, G - 3);
+l.carve(260, 268, G - 2, G - 1);
+l.kiksLine(263, 266, G);
+l.gave(260, G);
+l.decor('dannebrog', 258, G - 5);
+l.kiksLine(270, 280, G, 2);
+
+// --- The chase along the shore: Kaos-Katten pops out of the reeds. Thistles stop
+// Mads, not her.
+l.checkpoint(282, G);
+land(284, 340);
+l.chaseStart(290, G);
+for (const [thistle, length] of [[300, 1], [308, 2], [316, 1], [324, 2]]) {
+  l.hazard(thistle, thistle + length - 1, G);
+  l.kiksArc(thistle - 2, thistle + length + 1, G, 2);
 }
+l.kiksLine(292, 297, G);
+l.chaseEnd(328, G);
+l.balloons(334, G);
 
-// Solid, so it is jumped over: a long body with a tall cab at the back.
-function tractor(x, floor) {
-  l.block(x, x + 6, floor - 2, floor - 1);
-  l.block(x + 4, x + 6, floor - 3, floor - 3);
-}
-
-function haystack(x, floor) {
-  l.block(x, x + 2, floor - 1, floor - 1);
-}
-
-// The yard: a dog to meet, and hay to hop.
-let x = l.run(34, G);
-l.spawn(4, G);
-l.kiksLine(x + 8, x + 18, G, 2);
-haystack(x + 20, G);
-l.kiksArc(x + 18, x + 24, G, 3);
-l.enemy('vogn', x + 28, G);
-x = l.run(3, G - 1);
-x = l.run(3, G - 2);
-l.kiksLine(x, x + 2, G - 2);
-x = l.run(3, G - 1);
-x = l.run(14, G);
-l.kiksLine(x + 1, x + 7, G);
-
-// Barn one. The ground floor is the way through. Hay outside climbs to the roof,
-// and the high loft hides Flappy Wings.
-const barnOne = x + 12;
-l.oneWay(barnOne - 6, barnOne - 3, G - 3);
-l.kiks(barnOne - 4, G - 3);
-l.oneWay(barnOne - 5, barnOne - 2, G - 6);
-x = l.run(26, G);
-barn(barnOne, 24, G, [[2, 7, 3], [9, 14, 6], [16, 21, 3]]);
-l.kiksLine(barnOne + 2, barnOne + 21, G, 2);
-l.enemy('svane', barnOne + 12, G);
-l.powerup('lagkage', barnOne + 13, G - 6);
-l.kiksLine(barnOne + 2, barnOne + 7, G - 3);
-l.kiksLine(barnOne + 16, barnOne + 21, G - 3);
-l.kiksLine(barnOne + 10, barnOne + 13, G - 13);
-
-// The field, with tractors. Behind the second one, a hole drops into the cellar.
-x = l.run(70, G);
-l.checkpoint(x + 4, G);
-tractor(x + 12, G);
-l.kiksArc(x + 10, x + 20, G, 4);
-l.enemy('vogn', x + 28, G);
-l.kiksLine(x + 22, x + 34, G, 2);
-tractor(x + 38, G);
-l.kiksArc(x + 36, x + 46, G, 4);
-const hole = x + 46;
-const cellarEnd = hole + 26;
-l.enemy('svane', x + 56, G);
-
-// The cellar: a tunnel below the field, with corn, Corn Rush and an egg. The way
-// out comes up through the field further on.
-x = l.run(14, G);
-l.carve(hole, hole + 1, G, G + 3);
-l.carve(hole, cellarEnd, G + 1, G + 3);
-l.kiksLine(hole + 3, cellarEnd - 5, G + 4, 2);
-l.powerup('lagkage', hole + 14, G + 4);
-l.gave(cellarEnd - 3, G + 4);
-l.carve(cellarEnd + 1, cellarEnd + 3, G, G + 3);
-l.block(cellarEnd + 4, cellarEnd + 4, G + 1, G + 3);
-l.oneWay(cellarEnd + 1, cellarEnd + 3, G + 1);
-
-// The hill: up to a plateau, with a hay ladder into the sky.
-x = l.run(6, G - 2);
-l.kiksLine(x + 1, x + 5, G - 2, 2);
-x = l.run(6, G - 4);
-l.kiksLine(x + 1, x + 5, G - 4, 2);
-x = l.run(6, G - 6);
-l.kiksLine(x + 1, x + 5, G - 6, 2);
-x = l.run(26, G - 8);
-l.checkpoint(x + 2, G - 8);
-l.enemy('svane', x + 14, G - 8);
-l.kiksLine(x + 6, x + 24, G - 8, 3);
-
-// Egg 3: hay bales up out of view, with a corn or two as the hint.
-const P = G - 8;
-l.oneWay(x + 8, x + 11, P - 3);
-l.kiks(x + 9, P - 3);
-l.oneWay(x + 12, x + 15, P - 6);
-l.kiks(x + 13, P - 6);
-l.oneWay(x + 17, x + 20, P - 9);
-l.oneWay(x + 22, x + 25, P - 9);
-l.kiks(x + 23, P - 9);
-l.gave(x + 25, P - 9);
-
-// Down the far side, over the pond.
-x = l.x;
-l.gap(3);
-l.kiksArc(x - 1, x + 3, P, 2);
-x = l.run(10, G - 5);
-l.kiksLine(x + 1, x + 8, G - 5, 2);
-x = l.x;
-l.gap(3);
-l.kiksArc(x - 1, x + 3, G - 5, 1);
-x = l.run(12, G - 2);
-l.enemy('vogn', x + 7, G - 2);
-x = l.run(8, G);
-
-// Barn two, with the silo right behind it. The silo top holds egg 1.
-const barnTwo = l.x + 2;
-x = l.run(32, G);
-barn(barnTwo, 26, G, [[2, 8, 3], [11, 17, 6], [18, 23, 3]]);
-l.kiksLine(barnTwo + 2, barnTwo + 23, G, 2);
-l.enemy('svane', barnTwo + 9, G);
-l.enemy('vogn', barnTwo + 18, G);
-l.powerup('lagkage', barnTwo + 14, G - 6);
-// Bonus corn only Flappy Wings can reach, from the top of the barn.
-l.kiksLine(barnTwo + 6, barnTwo + 22, G - 15, 2);
-
-x = l.run(10, G);
-const silo = x + 3;
-l.block(silo, silo + 3, G - 13, G - 3); // walk under it, through the doors
-l.kiksLine(silo, silo + 3, G);
-l.oneWay(silo + 5, silo + 7, G - 3);
-l.oneWay(silo + 5, silo + 7, G - 6);
-l.oneWay(silo + 5, silo + 7, G - 9);
-l.oneWay(silo + 5, silo + 7, G - 12);
-l.kiks(silo + 6, G - 3);
-l.kiks(silo + 6, G - 9);
-l.gave(silo + 1, G - 13);
-
-// Last stretch to the farm gate.
-x = l.run(64, G);
-l.checkpoint(x + 12, G);
-l.hazard(x + 20, x + 21, G);
-l.kiksArc(x + 18, x + 23, G, 2);
-tractor(x + 28, G);
-l.kiksArc(x + 26, x + 36, G, 4);
-l.enemy('vogn', x + 42, G);
-l.enemy('svane', x + 50, G);
-l.kiksLine(x + 38, x + 56, G, 2);
-l.goal(x + 60, G);
+// --- The last stretch, towards the playground.
+splash(341, 343);
+land(344, WIDTH - 1);
+l.enemy('and', 352, G);
+l.kiksLine(345, 358, G, 2);
+l.kiksLine(362, 380, G, 2);
+for (const flag of [374, 378, 386]) l.decor('dannebrog', flag, G);
+l.balloons(383, G);
+l.goal(382, G);
 
 l.save('level-2');

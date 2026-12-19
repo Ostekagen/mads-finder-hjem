@@ -1,8 +1,8 @@
 // Checks every level in src/levels.ts: map structure, object placement, and that
 // the goal can be reached on tile data alone, with the jump limits below and no
-// power-ups. Runs a small copy of the mads's physics from each place it can
-// stand. Bounce awnings count as a higher jump, and the path of a moving platform
-// counts as a surface the mads can ride along. Moving levels must be finishable
+// power-ups. Runs a small copy of Mads' physics from each place he can stand.
+// Bounces count as a higher jump, and the path of a moving platform or a tyre
+// swing with one of the boys in it counts as a surface Mads can ride along. Moving levels must be finishable
 // without going left and without falling behind the screen. Pass --route <file> to
 // also write the route found, for playtesting scripts.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -11,9 +11,11 @@ const SIZE = 32;
 const TILESETS = ['rema', 'soe', 'legeplads', 'hjem'];
 const MAIN_LEVELS = { 'level-1': 'rema', 'level-2': 'soe', 'level-3': 'legeplads' };
 const BOSS_LEVELS = { boss: 'legeplads' };
-const WORLD_2 = [];
 const ENEMY_KINDS = ['ansat', 'vogn', 'svane', 'maage', 'and'];
 const POWERUP_KINDS = ['lagkage', 'boenner'];
+const HELPERS = ['william', 'frederik'];
+const HELPER_MODES = ['cheer', 'throw', 'swing'];
+const DECOR_KEYS = ['flag-guirlande', 'dannebrog', 'ballon', 'bil'];
 const [TOP, FILL, ONE_WAY, HAZARD] = [1, 2, 3, 4];
 
 // Same numbers as MADS in src/config.ts.
@@ -31,15 +33,15 @@ const REQUIRED = { rise: 3.2, gap: 3, speeds: [0, 70, 140] };
 const FULL = { rise: 3.9, gap: 4, speeds: [0, 70, 140, 190] };
 const RUN_UP = { speed: 190, gap: 4, tiles: 3 };
 const LATE_FROM = 0.5; // a run-up gap is a late challenge
-const MIN_CORN = { 1: 100, 2: 120 };
-const CHECKPOINTS = { 1: [2, 3], 2: [2, 2] };
+const MIN_KIKS = 150;
+const CHECKPOINTS = [2, 3];
+const POWERUPS = [1, 3];
+const GAVER = 3;
 const MAX_CHECKPOINT_BEFORE_CHASE = 20; // tiles
 const MIN_CHASE_TILES = 30;
-const BOSS_FLOOR_MIN = 110; // px each side, where eggs drop
-const BOSS_FLOOR_PEN = 210; // px on one side, for the pig pen
-const SCOOTER_FLOOR_TILES = 10; // each side of the scooter boss
-const PIGEON_HEIGHT = [3, 5]; // tiles above the floor below it, where it flies
-const CAT_FLAT_TILES = 5; // room to pounce along
+const BOSS_FLOOR_MIN = 110; // px of flat floor each side of the boss point
+const BOSS_FLOOR_WIDE = 210; // px of flat floor on one side
+const MAAGE_HEIGHT = [3, 5]; // tiles above the floor below it, where it flies
 
 // Level props, as in src/features/props.ts.
 const BOUNCE_POWER = 760;
@@ -61,6 +63,10 @@ const key = (x, y) => `${x},${y}`;
 const parseKey = (text) => text.split(',').map(Number);
 const property = (object, name) => object.properties?.find((p) => p.name === name)?.value;
 const isBossLevel = (name) => name in BOSS_LEVELS;
+// Moving platforms and tyre swings both carry Mads along a path.
+const isRide = (object) => object.type === 'moving-platform'
+  || (object.type === 'helper' && property(object, 'mode') === 'swing');
+const rideName = (object) => (object.type === 'helper' ? `${property(object, 'who')}'s swing` : object.type);
 
 // Each moving platform becomes the list of tiles its top passes, as one-way tiles.
 function platformPath(object) {
@@ -84,7 +90,7 @@ function loadMap(name) {
   const objects = map.layers.find((layer) => layer.name === 'objects')?.objects ?? [];
   const realTile = (x, y) => (x < 0 || x >= map.width || y < 0 || y >= map.height ? 0 : ground.data[y * map.width + x]);
 
-  const platforms = objects.filter((object) => object.type === 'moving-platform').map(platformPath);
+  const platforms = objects.filter(isRide).map(platformPath);
   const platformAt = new Map();
   platforms.forEach((platform, index) => {
     for (const tile of platform.tiles) if (!realTile(...tile)) platformAt.set(key(...tile), index);
@@ -94,7 +100,7 @@ function loadMap(name) {
   const standable = (x, y) => (solid(x, y) || tileAt(x, y) === ONE_WAY) && x >= 0 && x < map.width
     && !solid(x, y - 1) && tileAt(x, y - 1) !== HAZARD;
 
-  // Landing anywhere on an awning throws the mads up, so those tiles have no other move.
+  // Landing anywhere on a bounce throws Mads up, so those tiles have no other move.
   const bounceAt = new Map();
   for (const object of objects.filter((o) => o.type === 'bounce')) {
     const row = object.y / SIZE;
@@ -132,8 +138,9 @@ function checkStructure(name, level, fail) {
     const kind = property(object, 'kind');
     if (object.type === 'enemy' && !ENEMY_KINDS.includes(kind)) fail(`enemy with kind ${kind}`);
     if (object.type === 'powerup' && !POWERUP_KINDS.includes(kind)) fail(`power-up with kind ${kind}`);
-    const footed = ['enemy', 'checkpoint', 'boss', 'scooter-boss', 'bounce'].includes(object.type)
+    const footed = ['enemy', 'checkpoint', 'boss', 'bounce'].includes(object.type)
       && !(object.type === 'enemy' && kind === 'maage')
+      || (object.type === 'helper' && property(object, 'mode') !== 'swing')
       || ['spawn', 'goal'].includes(object.name);
     if (footed && !(object.name === 'goal' && isBossLevel(name))) {
       const [x, y] = [Math.floor(object.x / SIZE), object.y / SIZE];
@@ -141,8 +148,15 @@ function checkStructure(name, level, fail) {
         fail(`${object.name || object.type} at column ${x} is not standing on a tile`);
       }
     }
-    if (object.type === 'enemy' && kind === 'maage') checkPigeon(object, level, fail);
-    if (object.type === 'enemy' && kind === 'cat') checkCat(object, level, fail);
+    if (object.type === 'enemy' && kind === 'maage') checkMaage(object, level, fail);
+    if (object.type === 'helper') {
+      const [who, mode] = [property(object, 'who'), property(object, 'mode')];
+      if (!HELPERS.includes(who)) fail(`helper with who ${who}`);
+      if (!HELPER_MODES.includes(mode)) fail(`helper with mode ${mode}`);
+    }
+    if (object.type === 'decor' && !DECOR_KEYS.includes(property(object, 'key'))) {
+      fail(`decor with key ${property(object, 'key')}`);
+    }
     if (object.type === 'bounce') {
       const power = property(object, 'power');
       if (power !== undefined && !(power > 0)) fail(`bounce at column ${Math.floor(object.x / SIZE)} needs a positive power`);
@@ -154,33 +168,23 @@ function checkStructure(name, level, fail) {
   if (name === 'boss' && objects.filter((object) => object.type === 'boss').length !== 1) fail('needs a boss object');
 }
 
-// A pigeon's point is its feet while flying, 3-5 tiles above the floor below it.
-function checkPigeon(object, { realTile, map }, fail) {
+// A seagull's point is its feet while flying, 3-5 tiles above the floor below it.
+function checkMaage(object, { realTile, map }, fail) {
   const [x, y] = [Math.floor(object.x / SIZE), object.y / SIZE];
   let floor = y;
   while (floor < map.height && !realTile(x, floor)) floor += 1;
   const height = floor - y;
-  if (!Number.isInteger(y) || height < PIGEON_HEIGHT[0] || height > PIGEON_HEIGHT[1]) {
-    fail(`pigeon at column ${x} should fly ${PIGEON_HEIGHT.join('-')} tiles above a floor, is ${height}`);
+  if (!Number.isInteger(y) || height < MAAGE_HEIGHT[0] || height > MAAGE_HEIGHT[1]) {
+    fail(`maage at column ${x} should fly ${MAAGE_HEIGHT.join('-')} tiles above a floor, is ${height}`);
   }
 }
 
-// A cat pounces along flat ground, so it needs a run of it.
-function checkCat(object, { solid, map }, fail) {
-  const [x, row] = [Math.floor(object.x / SIZE), object.y / SIZE];
-  const flat = (column) => solid(column, row) && !solid(column, row - 1) && column > 0 && column < map.width - 1;
-  let [from, to] = [x, x];
-  while (flat(from - 1)) from -= 1;
-  while (flat(to + 1)) to += 1;
-  if (to - from + 1 < CAT_FLAT_TILES) fail(`cat at column ${x} has only ${to - from + 1} tiles of flat ground`);
-}
-
-// Platforms must start on the tile grid so the route search can model them, and
+// Platforms and swings must start on the tile grid so the route search can model them, and
 // must never run into the ground or leave a rider no headroom.
 function checkPlatforms(level, fail) {
   const { objects, platforms, realTile, solid } = level;
-  objects.filter((object) => object.type === 'moving-platform').forEach((object, index) => {
-    const where = `moving-platform at column ${Math.floor(object.x / SIZE)}`;
+  objects.filter(isRide).forEach((object, index) => {
+    const where = `${rideName(object)} at column ${Math.floor(object.x / SIZE)}`;
     const { dx, dy, left, top, tiles, periodMs } = platforms[index];
     if (!(object.width > 0 && object.height > 0)) return fail(`${where} must be a rectangle`);
     if (!(periodMs > 0)) fail(`${where} needs a positive periodMs`);
@@ -196,7 +200,7 @@ function checkPlatforms(level, fail) {
   });
 }
 
-function checkBossArena({ objects, solid, map }, fail) {
+function checkBossArena({ objects, solid, map }, fail, notes) {
   const boss = objects.find((object) => object.type === 'boss');
   if (!boss) return;
   const row = boss.y / SIZE;
@@ -210,50 +214,38 @@ function checkBossArena({ objects, solid, map }, fail) {
   };
   const [left, right] = [flatTo(-1), flatTo(1)];
   if (Math.min(left, right) < BOSS_FLOOR_MIN) fail(`boss needs ${BOSS_FLOOR_MIN}px of floor each side, has ${left} and ${right}`);
-  if (Math.max(left, right) < BOSS_FLOOR_PEN) fail(`boss needs ${BOSS_FLOOR_PEN}px of floor on one side for the pig pen`);
+  if (Math.max(left, right) < BOSS_FLOOR_WIDE) fail(`boss needs ${BOSS_FLOOR_WIDE}px of floor on one side`);
+  notes.push(`boss arena with ${left}px and ${right}px of floor`);
 }
 
-// The scooter boss drives across flat floor, at least 10 tiles each side, with
-// room above it.
-function checkScooterArena({ objects, solid, tileAt }, fail, notes) {
-  const boss = objects.find((object) => object.type === 'scooter-boss');
-  if (!boss) return;
-  const [column, row] = [Math.floor(boss.x / SIZE), boss.y / SIZE];
-  const flat = (x) => solid(x, row) && !solid(x, row - 1) && !solid(x, row - 2) && tileAt(x, row - 1) !== HAZARD;
-  const reach = (direction) => {
-    let tiles = 0;
-    while (flat(column + direction * (tiles + 1))) tiles += 1;
-    return tiles;
-  };
-  const [left, right] = [reach(-1), reach(1)];
-  if (!flat(column) || Math.min(left, right) < SCOOTER_FLOOR_TILES) {
-    fail(`scooter-boss needs ${SCOOTER_FLOOR_TILES} tiles of flat floor each side, has ${left} and ${right}`);
-  }
-  notes.push(`scooter arena with ${left} and ${right} tiles of floor`);
-}
-
-function checkSpareEggs({ objects }, fail) {
+function checkSpareBeans({ objects }, fail) {
   const spare = objects.some((object) => object.type === 'powerup' && property(object, 'kind') === 'boenner');
   if (!spare) fail('boss arena needs a spare boenner power-up');
 }
 
 function checkMainLevel(name, level, fail, notes) {
-  const world = WORLD_2.includes(name) ? 2 : 1;
   const count = (type) => level.objects.filter((object) => object.type === type).length;
   const checkpoints = count('checkpoint');
-  const [fewest, most] = CHECKPOINTS[world];
+  const [fewest, most] = CHECKPOINTS;
   if (checkpoints < fewest || checkpoints > most) fail(`has ${checkpoints} checkpoints, wants ${fewest}-${most}`);
-  if (count('gave') !== 3) fail(`has ${count('gave')} presents, wants 3`);
-  if (count('kiks') < MIN_CORN[world]) fail(`has ${count('kiks')} biscuits, wants at least ${MIN_CORN[world]}`);
+  if (count('gave') !== GAVER) fail(`has ${count('gave')} presents, wants ${GAVER}`);
+  if (count('kiks') < MIN_KIKS) fail(`has ${count('kiks')} biscuits, wants at least ${MIN_KIKS}`);
+  if (count('powerup') < POWERUPS[0] || count('powerup') > POWERUPS[1]) {
+    fail(`has ${count('powerup')} power-ups, wants ${POWERUPS.join('-')}`);
+  }
+  if (!count('decor')) fail('has no birthday decoration');
+  const helpers = level.objects.filter((object) => object.type === 'helper')
+    .map((object) => `${property(object, 'who')} ${property(object, 'mode')}`);
   const props = count('bounce') + count('moving-platform') ? `, ${count('bounce')} bounces, ${count('moving-platform')} moving platforms` : '';
-  notes.push(`${count('kiks')} biscuits, ${checkpoints} checkpoints, ${count('enemy')} enemies, ${count('powerup')} power-ups${props}`);
+  notes.push(`${count('kiks')} biscuits, ${checkpoints} checkpoints, ${count('enemy')} enemies, ${count('powerup')} power-ups${props}, ${count('decor')} decorations`);
+  if (helpers.length) notes.push(`helpers: ${helpers.join(', ')}`);
 }
 
 function checkChases(level, fail, notes) {
   const { objects, map, solid } = level;
   const starts = objects.filter((object) => object.type === 'chase-start').sort((a, b) => a.x - b.x);
   const ends = objects.filter((object) => object.type === 'chase-end').sort((a, b) => a.x - b.x);
-  if (level.scrollSpeed && starts.length + ends.length) fail('a moving level has no butcher chases, the screen is the chase');
+  if (level.scrollSpeed && starts.length + ends.length) fail('a moving level has no cat chases, the screen is the chase');
   if (starts.length !== ends.length) fail('chase-start and chase-end do not pair up');
   starts.forEach((start, index) => {
     const end = ends[index];
@@ -263,7 +255,7 @@ function checkChases(level, fail, notes) {
     // Skips any roof, then finds the first solid tile below the open space.
     const floor = (x) => { let y = 0; while (y < map.height && solid(x, y)) y++; while (y < map.height && !solid(x, y)) y++; return y; };
     for (let x = from - 6; x <= to + 6; x++) {
-      if (floor(x) !== floor(from)) fail(`chase at column ${from} is not flat at column ${x}, the butcher could get stuck`);
+      if (floor(x) !== floor(from)) fail(`chase at column ${from} is not flat at column ${x}, Kaos-Katten could get stuck`);
     }
     // Chase rectangles use the bottom-centre as x and y, like every other object.
     if (start.y !== floor(from) * SIZE) fail(`chase at column ${from}: y must be the floor, the bottom of the rectangle`);
@@ -274,7 +266,7 @@ function checkChases(level, fail, notes) {
     if (objects.some((object) => object.type === 'enemy' && object.x >= start.x && object.x <= end.x)) {
       fail(`enemy inside the chase at column ${from}`);
     }
-    if (objects.some((object) => ['bounce', 'moving-platform'].includes(object.type) && object.x >= start.x - 6 * SIZE && object.x <= end.x + 6 * SIZE)) {
+    if (objects.some((object) => (object.type === 'bounce' || isRide(object)) && object.x >= start.x - 6 * SIZE && object.x <= end.x + 6 * SIZE)) {
       fail(`prop inside the chase at column ${from}`);
     }
     notes.push(`chase of ${to - from} tiles from column ${from}`);
@@ -341,7 +333,7 @@ function moves(level, x, row, limits, allowRunUp, touched) {
     if (landing && key(...landing.tile) !== key(x, row)) found.push({ to: landing.tile, time: landing.time, ...move });
   };
 
-  // An awning throws the mads up whatever it does, so it can only steer.
+  // A bounce throws Mads up whatever he does, so he can only steer.
   const power = bounceAt.get(key(x, row));
   if (power) {
     for (const direction of [-1, 1]) {
@@ -529,10 +521,8 @@ function checkPath(name, level, fail, notes) {
 
   if (isBossLevel(name)) {
     if (full.parents.has(target)) fail('the goal must stay out of reach');
-    for (const type of ['boss', 'scooter-boss']) {
-      const boss = objects.find((object) => object.type === type);
-      if (boss && !full.parents.has(key(...objectTile(boss)))) fail(`cannot reach the ${type}`);
-    }
+    const boss = objects.find((object) => object.type === 'boss');
+    if (boss && !full.parents.has(key(...objectTile(boss)))) fail('cannot reach the boss');
   } else if (!found.parents.has(target)) {
     const furthest = Math.max(...[...found.parents.keys()].map((tile) => parseKey(tile)[0]));
     fail(`no route from spawn to goal within the jump limits, stuck at column ${furthest}`);
@@ -543,6 +533,8 @@ function checkPath(name, level, fail, notes) {
     const bounces = route.filter((step) => step.bounce);
     const rides = route.filter((step) => step.ride);
     notes.push(`route of ${route.length} moves, ${route.filter((step) => step.rise).length} jumps, ${runUps.length} run-up gaps, ${bounces.length} bounces, ${rides.length} rides`);
+    const quickest = cheapestRoute(found.edges, key(...start), target, true);
+    notes.push(`a perfect run takes about ${Math.round(quickest.reduce((sum, step) => sum + step.time, 0))}s`);
     for (const step of runUps) {
       if (step.from[0] < map.width * LATE_FROM) fail(`run-up gap at column ${step.from[0]} is not late in the level`);
     }
@@ -579,11 +571,14 @@ function checkPath(name, level, fail, notes) {
   }
   level.platforms.forEach((platform) => {
     if (!platform.tiles.some((tile) => full.parents.has(key(...tile)))) {
-      fail(`moving-platform at column ${platform.tiles[0][0]} can never be stood on`);
+      fail(`moving platform or swing at column ${platform.tiles[0][0]} can never be stood on`);
     }
   });
-  const missedCorn = objects.filter((object) => object.type === 'kiks' && !touchedOrStood(object));
-  if (missedCorn.length) notes.push(`${missedCorn.length} biscuits only reachable with a power-up`);
+  const missedKiks = objects.filter((object) => object.type === 'kiks' && !touchedOrStood(object));
+  if (missedKiks.length) {
+    const where = missedKiks.map((object) => Math.floor(object.x / SIZE)).join(' ');
+    notes.push(`${missedKiks.length} biscuits only reachable with a power-up, at columns ${where}`);
+  }
   return found;
 }
 
@@ -602,9 +597,8 @@ for (const name of levelNames) {
     checkPlatforms(level, fail);
     if (MAIN_LEVELS[name]) checkMainLevel(name, level, fail, notes);
     checkChases(level, fail, notes);
-    if (name === 'boss') checkBossArena(level, fail);
-    if (name === 'boss-2') checkScooterArena(level, fail, notes);
-    if (isBossLevel(name)) checkSpareEggs(level, fail);
+    if (isBossLevel(name)) checkBossArena(level, fail, notes);
+    if (isBossLevel(name)) checkSpareBeans(level, fail);
     checkPath(name, level, fail, notes);
   } catch (error) {
     fail(error.message);

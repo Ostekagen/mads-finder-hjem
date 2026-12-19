@@ -1,129 +1,179 @@
-// Writes public/levels/level-1.json, The Slaughterhouse. Each stretch teaches one
-// thing before the next one uses it, and it ends in the first butcher chase.
+// Writes public/levels/level-1.json, Rema 1000. Mads runs from the back of the shop
+// between shelf rows, over fruit crates and past trolleys and a worker with a broom.
+// At the tills Kaos-Katten shows up and chases him out through the doors and across
+// the car park. Each stretch teaches one thing before the next one uses it.
 import { Level } from './level-lib.mjs';
 
-const G = 16; // the normal floor row
+const G = 16; // the shop floor
 const WIDTH = 400;
-const HOOK = 5; // decoration tile
+const ROOF = 2; // rows 0-2 are the ceiling
+const DOOR = 334; // the shop's front wall, with the doors at floor level
 const l = new Level({ width: WIDTH, height: 22, tileset: 'rema' });
 
-// Run: nothing but corn to follow.
-let x = l.run(26, G);
+l.ground(0, WIDTH - 1, G);
+l.block(0, DOOR + 1, 0, ROOF);
+// The front wall comes down to the top of the doors, four tiles above the floor.
+l.block(DOOR, DOOR + 1, ROOF + 1, G - 5);
+
+// A string of flags hung across the aisle, low enough to be seen from the floor.
+const banner = (x) => l.decor('flag-guirlande', x, G - 5);
+
+// A shelf unit: one-way shelves every three rows from the floor up, `levels` high.
+function shelves(from, to, levels) {
+  for (let level = 1; level <= levels; level++) l.oneWay(from, to, G - level * 3);
+}
+
+// --- The back of the shop: a party is on, and nothing to do but run.
 l.spawn(3, G);
-l.kiksLine(x + 7, x + 24, G, 2);
+l.decor('dannebrog', 1, G);
+l.balloons(8, G);
+banner(7);
+banner(17);
+l.kiksLine(6, 22, G, 2);
 
-// Jump: steps up, a safe ditch, then real gaps.
-x = l.run(5, G - 1);
-l.kiksLine(x + 1, x + 4, G - 1);
-x = l.run(5, G - 2);
-l.kiksLine(x + 1, x + 4, G - 2);
-x = l.run(4, G);
-x = l.run(3, G + 2);
-l.kiksArc(x - 1, x + 3, G, 2);
-x = l.run(7, G);
-l.kiksLine(x + 2, x + 6, G);
-x = l.x;
-l.gap(2);
-l.kiksArc(x - 1, x + 2, G, 2);
-x = l.run(7, G);
-l.kiksLine(x + 2, x + 5, G);
-x = l.x;
-l.gap(3);
-l.kiksArc(x - 1, x + 3, G, 2);
-x = l.run(10, G);
+// --- Fruit crates: little hops, then a stack.
+l.box(26, G, 2, 1);
+l.kiksLine(26, 27, G - 1);
+l.box(30, G, 2, 2);
+l.kiksLine(30, 31, G - 2);
+l.box(34, G, 2, 3);
+l.kiksLine(34, 35, G - 3);
+l.kiksArc(36, 40, G, 2);
+l.box(43, G, 1, 1);
+l.kiks(43, G - 1);
+// A spill: the first hazard, one tile wide.
+l.hazard(47, 47, G);
+l.kiksArc(45, 49, G, 2);
 
-// One-way platforms: the only way over the tall wall is up through them.
-l.oneWay(x + 4, x + 8, G - 3);
-l.kiksLine(x + 4, x + 8, G - 3);
-x = l.run(16, G - 6);
-l.kiksLine(x + 1, x + 14, G - 6, 2);
-const wallEnd = x + 15;
-x = l.run(8, G);
+// --- The first aisle. A shelf unit to climb, a worker sweeping, and a freezer
+// wall that can only be crossed from the shelf next to it.
+shelves(52, 57, 2);
+l.kiksLine(52, 57, G - 3);
+l.kiksLine(53, 56, G - 6, 3);
+// Present 1: the shelves go on up past the top of the screen, to the top shelf.
+l.oneWay(53, 56, G - 9);
+l.oneWay(52, 54, G - 11);
+l.kiks(55, G - 9);
+l.gave(52, G - 11);
+l.enemy('ansat', 63, G);
+l.kiksLine(59, 67, G, 2);
+l.oneWay(66, 69, G - 3);
+l.kiksLine(66, 69, G - 3);
+l.block(70, 76, G - 5, G - 1);
+l.kiksLine(70, 76, G - 5);
+banner(80);
+l.kiksArc(77, 81, G, 2);
 
-// Egg 1: an alcove under the wall, behind the player after the drop.
-l.carve(wallEnd - 9, wallEnd, G - 2, G - 1);
-l.kiksLine(wallEnd - 3, wallEnd, G);
-l.gave(wallEnd - 8, G);
-l.checkpoint(x + 5, G);
+l.checkpoint(84, G);
+l.decor('dannebrog', 86, G);
 
-// Hazards: one spike, then two, then three.
-x = l.run(46, G);
-l.kiksArc(x + 3, x + 7, G, 2);
-l.hazard(x + 5, x + 5, G);
-l.kiksArc(x + 12, x + 17, G, 2);
-l.hazard(x + 14, x + 15, G);
-l.kiksArc(x + 22, x + 28, G, 2);
-l.hazard(x + 24, x + 26, G);
+// --- The trolley aisle: a runaway trolley, with shelves to hop up on.
+l.oneWay(92, 96, G - 3);
+l.kiksLine(92, 96, G - 3);
+l.oneWay(99, 103, G - 3);
+l.kiksLine(99, 103, G - 3);
+l.enemy('vogn', 106, G);
+l.kiksLine(88, 110, G, 3);
+banner(98);
+// Two more spills, a little wider each time.
+l.hazard(114, 114, G);
+l.kiksArc(112, 116, G, 2);
+l.hazard(120, 121, G);
+l.kiksArc(118, 123, G, 2);
+// Lagkage on the bakery shelf.
+l.oneWay(125, 128, G - 3);
+l.powerup('lagkage', 126, G - 3);
+l.kiks(125, G - 3);
+l.kiks(128, G - 3);
+l.balloons(130, G);
 
-// Egg 2: corn climbs out of view to a shelf that doubles back over the spikes.
-l.oneWay(x + 31, x + 34, G - 3);
-l.kiks(x + 32, G - 3);
-l.oneWay(x + 36, x + 39, G - 6);
-l.kiks(x + 37, G - 6);
-l.oneWay(x + 28, x + 34, G - 9);
-l.kiks(x + 33, G - 9);
-l.gave(x + 28, G - 9);
+// --- The fruit and veg: a crate pyramid.
+l.box(134, G, 5, 1);
+l.box(135, G - 1, 3, 1);
+l.box(136, G - 2, 1, 1);
+for (const column of [134, 138]) l.kiks(column, G - 1);
+for (const column of [135, 137]) l.kiks(column, G - 2);
+l.kiks(136, G - 3);
+l.kiksLine(141, 147, G, 2);
 
-// Stomp: a rat in a trench, too narrow to pass without dealing with it.
-x = l.run(3, G);
-x = l.run(9, G + 1);
-l.enemy('and', x + 6, G + 1);
-l.kiksLine(x + 1, x + 7, G + 1, 2);
-x = l.run(14, G);
-l.enemy('and', x + 9, G);
-l.kiksLine(x + 3, x + 12, G, 3);
+// Present 2: an open freezer chest looks like a dead end, but a tunnel runs on
+// under the floor behind it.
+l.carve(150, 152, G, G + 2);
+l.carve(153, 163, G + 1, G + 2);
+l.kiksLine(150, 152, G + 3);
+l.kiksLine(154, 161, G + 3, 2);
+l.gave(163, G + 3);
+l.kiksLine(154, 165, G, 2);
+l.enemy('ansat', 172, G);
+l.kiksLine(167, 178, G, 2);
 
-// Power-ups: armour first, then the workers it protects from.
-x = l.run(14, G);
-l.oneWay(x + 4, x + 7, G - 3);
-l.powerup('lagkage', x + 5, G - 3);
-x = l.run(26, G);
-l.enemy('ansat', x + 12, G);
-l.kiksLine(x + 2, x + 24, G, 3);
-l.checkpoint(x + 1, G);
-x = l.run(10, G);
-l.powerup('boenner', x + 4, G);
-x = l.run(30, G);
-l.enemy('ansat', x + 8, G);
-l.enemy('and', x + 16, G);
-l.enemy('ansat', x + 24, G);
-l.kiksLine(x + 2, x + 28, G, 2);
+l.checkpoint(182, G);
+l.decor('dannebrog', 180, G);
+banner(184);
 
-// Everything together: a spike floor crossed on one-way islands.
-x = l.run(3, G);
-x = l.run(20, G + 2);
-l.hazard(x, x + 19, G + 2);
-for (const island of [2, 8, 14]) {
-  l.oneWay(x + island, x + island + 2, G - 1);
-  l.kiksLine(x + island, x + island + 2, G - 1);
+// --- The drinks aisle: a pallet stack in the way, climbed by the shelf before it.
+shelves(190, 195, 1);
+l.kiksLine(190, 195, G - 3);
+l.block(197, 201, G - 4, G - 1);
+l.kiksLine(197, 201, G - 4);
+l.kiksArc(202, 206, G, 2);
+l.powerup('boenner', 209, G);
+l.kiksLine(211, 214, G);
+// The second trolley, with a long shelf over the aisle.
+l.oneWay(214, 222, G - 3);
+l.kiksLine(214, 222, G - 3, 2);
+l.enemy('vogn', 224, G);
+l.kiksLine(226, 232, G, 2);
+banner(222);
+
+// Spills in the bakery corner, and present 3 above them: the shelves climb out of
+// view and double back over the spills to the top of the bread rack.
+l.hazard(236, 237, G);
+l.kiksArc(234, 239, G, 2);
+l.hazard(243, 243, G);
+l.kiksArc(241, 245, G, 2);
+l.oneWay(247, 250, G - 3);
+l.kiks(248, G - 3);
+l.oneWay(252, 255, G - 6);
+l.kiks(253, G - 6);
+l.oneWay(243, 250, G - 9);
+l.kiksLine(246, 249, G - 9);
+l.gave(243, G - 9);
+l.enemy('ansat', 260, G);
+l.kiksLine(257, 266, G, 3);
+
+// --- The tills: conveyor belts to hop over, under bunting and balloons.
+for (const till of [270, 278]) {
+  l.box(till, G, 3, 2);
+  l.kiksLine(till, till + 2, G - 2);
+  l.decor('dannebrog', till + 4, G);
 }
-x = l.run(8, G);
-l.enemy('ansat', x + 5, G);
+banner(274);
+banner(282);
+l.balloons(286, G);
 
-// Egg 3: a ditch that looks like a dead end hides a tunnel running ahead.
-x = l.run(6, G);
-const ditch = l.run(3, G + 3);
-x = l.run(16, G);
-l.carve(x, x + 10, G + 1, G + 2);
-l.kiksLine(x, x + 3, G + 3);
-l.gave(x + 10, G + 3);
-l.kiksLine(x + 4, x + 14, G, 2);
-l.kiksLine(ditch, ditch + 2, G + 3);
-
-// The chase: a flat run, with spikes that stop the mads but not the butcher.
-x = l.run(WIDTH - l.x, G);
-l.checkpoint(x + 3, G);
-l.chaseStart(x + 10, G);
-for (const [spike, length] of [[22, 1], [33, 2], [44, 1], [52, 2], [62, 2], [71, 3]]) {
-  l.hazard(x + spike, x + spike + length - 1, G);
-  l.kiksArc(x + spike - 2, x + spike + length + 1, G, 2);
+// --- The chase: Kaos-Katten jumps out by the tills and chases Mads out through
+// the doors and across the car park. Spills stop Mads, not her.
+l.checkpoint(290, G);
+l.chaseStart(298, G);
+for (const [spill, length] of [[310, 1], [320, 2], [344, 1], [354, 2], [364, 1]]) {
+  l.hazard(spill, spill + length - 1, G);
+  l.kiksArc(spill - 2, spill + length + 1, G, 2);
 }
-l.kiksLine(x + 12, x + 18, G);
-l.chaseEnd(x + 80, G);
-l.goal(x + 90, G);
-
-// A roof over everything, with meat hooks hanging from it.
-l.block(0, WIDTH - 1, 0, 2);
-for (let hook = 4; hook < WIDTH; hook += 9) l.set(hook, 3, HOOK);
+l.kiksLine(300, 306, G);
+l.kiksLine(324, 332, G, 2);
+l.kiksLine(336, 341, G);
+// The doors, with a flag each side and bunting over them.
+l.decor('dannebrog', DOOR - 2, G);
+l.decor('dannebrog', DOOR + 3, G);
+l.guirlande(DOOR + 1, G - 5);
+// The car park.
+for (const car of [340, 350, 360, 378]) l.decor('bil', car, G);
+l.balloons(372, G);
+l.chaseEnd(372, G);
+l.kiksLine(374, 386, G, 2);
+l.decor('dannebrog', 389, G);
+l.decor('dannebrog', 393, G);
+l.goal(391, G);
 
 l.save('level-1');

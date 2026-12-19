@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "make:levels": "node tools/make-level-1.mjs && node tools/make-level-2.mjs && node tools/make-level-3.mjs && node tools/make-boss.mjs",
     "make:test-level": "node tools/make-test-level.mjs",
     "check:levels": "node tools/check-levels.mjs"
   },
