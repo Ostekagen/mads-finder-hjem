@@ -11,7 +11,9 @@ const foesOf = perRun((scene) => {
   const foes: Foe[] = [];
   const living = () => foes.filter((foe) => foe.alive);
 
-  listen(scene, Phaser.Scenes.Events.UPDATE, (time: number) => {
+  // The scene clock, not the update argument, which counts from the page load instead.
+  listen(scene, Phaser.Scenes.Events.UPDATE, () => {
+    const time = scene.time.now;
     if (levelOver(scene)) return;
     for (const foe of living()) {
       foe.tick(time);

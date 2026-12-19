@@ -66,7 +66,8 @@ class CatChase {
     scene.physics.add.collider(this.cat, scene.ground, undefined, () => scene.time.now >= this.phasingUntil);
     scene.physics.add.overlap(scene.mads, this.cat, () => this.caught());
 
-    listen(scene, Phaser.Scenes.Events.UPDATE, (time: number) => this.update(time));
+    // The scene clock, not the update argument: stuns and timers elsewhere use scene.time.now.
+    listen(scene, Phaser.Scenes.Events.UPDATE, () => this.update(scene.time.now));
     listen(scene, 'mads:fart', () => this.stun());
     listen(scene, 'mads:respawned', () => this.onRespawned());
   }

@@ -153,8 +153,8 @@ export const ENEMIES = {
     firstDropMs: 6000,
     dropEveryMs: 12000,
     dropOffsetX: 110,
-    fleeMs: 1600,
-    fleeDistancePx: 520,
+    // Beaten, she runs off the screen at this speed.
+    fleeSpeed: 380,
     finishDelayMs: 1800,
   },
 };

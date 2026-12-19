@@ -74,7 +74,8 @@ export class CatBoss extends Phaser.Physics.Arcade.Sprite {
     this.pips = this.createPips();
 
     setSniffTarget(scene, () => (this.mode === 'fleeing' ? null : { x: this.x, y: this.y }));
-    listen(scene, Phaser.Scenes.Events.UPDATE, (time: number) => this.tick(time));
+    // The scene clock, not the update argument: stuns and timers elsewhere use scene.time.now.
+    listen(scene, Phaser.Scenes.Events.UPDATE, () => this.tick(scene.time.now));
     listen(scene, 'mads:fart', () => this.onFart());
     listen(scene, 'mads:respawned', () => this.onRespawned());
   }
@@ -361,7 +362,7 @@ export class CatBoss extends Phaser.Physics.Arcade.Sprite {
   // Beaten: she leaps up with a hiss, then runs off the screen meowing.
   private flee() {
     const { scene } = this;
-    const { fleeMs, fleeDistancePx, finishDelayMs } = ENEMIES.boss;
+    const { fleeSpeed, finishDelayMs } = ENEMIES.boss;
     this.mode = 'fleeing';
     this.stopHop();
     this.stopDizzy?.();
@@ -373,7 +374,9 @@ export class CatBoss extends Phaser.Physics.Arcade.Sprite {
     setSniffTarget(scene);
 
     const away = this.scene.mads.x < this.x ? 1 : -1;
-    const startX = this.x;
+    const { worldView } = scene.cameras.main;
+    const offScreenX = away > 0 ? worldView.right + this.displayWidth : worldView.left - this.displayWidth;
+    const fleeMs = (Math.abs(offScreenX - this.x) / fleeSpeed) * 1000;
     this.setFlipX(away < 0);
     this.pose(CAT_FRAME.hiss);
     playSound(scene, 'sfx-hvaes');
@@ -382,7 +385,7 @@ export class CatBoss extends Phaser.Physics.Arcade.Sprite {
       tweens: [
         { y: this.y - 40, duration: 220, yoyo: true, ease: 'Quad.easeOut' },
         {
-          x: startX + away * fleeDistancePx,
+          x: offScreenX,
           duration: fleeMs,
           ease: 'Quad.easeIn',
           onStart: () => {
