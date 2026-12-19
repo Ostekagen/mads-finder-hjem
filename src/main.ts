@@ -3,9 +3,12 @@ import { MADS, GAME_HEIGHT, GAME_WIDTH } from './config';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { HudScene } from './scenes/HudScene';
+import { IntroScene } from './scenes/IntroScene';
 import { LevelCompleteScene } from './scenes/LevelCompleteScene';
 import { MenuScene } from './scenes/MenuScene';
 import { VictoryScene } from './scenes/VictoryScene';
+import { TEXT } from './text';
+import { loadMute } from './ui';
 
 const REFIT_DELAY_MS = 300;
 
@@ -18,8 +21,14 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade', arcade: { gravity: { x: 0, y: MADS.gravity } } },
-  scene: [BootScene, MenuScene, GameScene, HudScene, LevelCompleteScene, VictoryScene],
+  scene: [BootScene, MenuScene, IntroScene, GameScene, HudScene, LevelCompleteScene, VictoryScene],
 });
+
+// Sound on or off, as chosen last time.
+loadMute(game.sound);
+
+const rotateNotice = document.getElementById('rotate');
+if (rotateNotice) rotateNotice.textContent = TEXT.rotate;
 
 // Phaser sizes the canvas before it reads the new screen size, so after rotating a phone the
 // canvas keeps its old size. Refit once now, and again for browsers that settle their layout late.
