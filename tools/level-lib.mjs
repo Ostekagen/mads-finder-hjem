@@ -75,7 +75,7 @@ export class Level {
   // A seagull's point is its feet while flying, `height` tiles above the floor `row`.
   maage(x, row, height = 4) { this.enemy('maage', x, row - height); }
 
-  // An awning standing on `row` that throws the mads up at `power` px/s.
+  // A trampoline or tyre standing on `row` that throws Mads up at `power` px/s.
   bounce(x, row, power) { this.point('bounce', x, row, power ? { power } : undefined); }
 
   // A moving platform `width` tiles wide from column `x`, its top level with the top of
@@ -85,6 +85,37 @@ export class Level {
       name: '', type: 'moving-platform', x: (x + width / 2) * SIZE, y: row * SIZE + PLATFORM_HEIGHT,
       width: width * SIZE, height: PLATFORM_HEIGHT, properties: { dx: dx * SIZE, dy: dy * SIZE, periodMs },
     });
+  }
+
+  // William or Frederik standing on `row`. `mode` is cheer or throw.
+  helper(who, mode, x, row) { this.point('helper', x, row, { who, mode }); }
+
+  // A tyre swing with William or Frederik in it, ridden like a moving platform: `width`
+  // tiles wide from column `x`, its top level with the top of `row`, swinging `dx`
+  // tiles sideways and back over periodMs.
+  swing(who, x, row, width, dx, periodMs) {
+    this.objects.push({
+      name: '', type: 'helper', x: (x + width / 2) * SIZE, y: row * SIZE + PLATFORM_HEIGHT,
+      width: width * SIZE, height: PLATFORM_HEIGHT,
+      properties: { who, mode: 'swing', dx: dx * SIZE, dy: 0, periodMs },
+    });
+  }
+
+  // Birthday decoration with no physics: flag-guirlande, dannebrog, ballon or bil. Its
+  // bottom-centre sits on the top of `row` at the middle of column `x`. Both may be
+  // fractions, so a guirlande can hang under a roof and a balloon can float.
+  decor(key, x, row) {
+    this.objects.push({ name: '', type: 'decor', x: (x + 0.5) * SIZE, y: row * SIZE, properties: { key } });
+  }
+
+  // A string of flags hanging just under the solid row `ceiling`.
+  guirlande(x, ceiling) { this.decor('flag-guirlande', x, ceiling + 1.75); }
+
+  // A few balloons tied together, floating above the surface `row`.
+  balloons(x, row) {
+    this.decor('ballon', x - 0.3, row - 1.2);
+    this.decor('ballon', x + 0.3, row - 1.4);
+    this.decor('ballon', x, row - 1.8);
   }
 
   // Moving levels: the screen speeds up or slows down once its middle passes column x.

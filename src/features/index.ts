@@ -3,3 +3,5 @@ import './powerups';
 import './enemies';
 import './collectibles';
 import './props';
+import './helpers';
+import './decor';

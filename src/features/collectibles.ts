@@ -6,7 +6,7 @@ import { registerLevelObject } from '../levelObjects';
 import type { GameScene } from '../scenes/GameScene';
 
 const KIKS_PER_HEART = 100;
-const STARS_KEY = 'mads-run-away:stars';
+const STARS_KEY = 'mads-finder-hjem:stars';
 const CHECKPOINT_ACTIVE_TINT = 0x7dff7d;
 
 export interface LevelStats {
@@ -65,14 +65,18 @@ function collectibleGroup(scene: GameScene, onCollect: () => void) {
   return group;
 }
 
-registerLevelObject('kiks', (scene, object) => {
+// Adds a biscuit whose bottom-centre is at x, y. Also used for the biscuits William
+// throws, which count towards the level's total once they land.
+export function addKiks(scene: GameScene, x: number, y: number) {
   const state = levelState(scene);
-  if (!state.kiks) {
-    state.kiks = collectibleGroup(scene, () => collectKiks(scene, state.stats));
-  }
+  state.kiks ??= collectibleGroup(scene, () => collectKiks(scene, state.stats));
   const key = ensureTexture(scene, 'kiks', 0xffd23f, 16, 16);
-  state.kiks.create(object.x ?? 0, (object.y ?? 0) - 8, key);
   state.stats.kiksTotal += 1;
+  return state.kiks.create(x, y - 8, key) as Phaser.Physics.Arcade.Sprite;
+}
+
+registerLevelObject('kiks', (scene, object) => {
+  addKiks(scene, object.x ?? 0, object.y ?? 0);
 });
 
 registerLevelObject('gave', (scene, object) => {
